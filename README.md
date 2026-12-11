@@ -1,7 +1,7 @@
 # Drafting Before Enter
 go read [this article](https://thomasli.dev/drafting-before-enter)!! `index.html` in this repo is the page the article lives on.
 
-## The short version
+## No I don't want to read your article I hate you
 
 Coding agents sit idle while you type the prompt, then spend 20 to 35 seconds searching your repo and writing edits after you press Enter. This project has the agent start while you are still typing: it hears the prompt as it is written, searches and reads the code, and drafts the edits in memory. Enter just writes the draft to disk.
 
