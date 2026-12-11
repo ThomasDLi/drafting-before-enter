@@ -1,0 +1,3 @@
+# Keep the article page and the chat page out of the language bar, so the repo shows as Python.
+index.html linguist-documentation
+*.html linguist-documentation
