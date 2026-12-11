@@ -3,7 +3,7 @@ go read [this article](https://thomasli.dev/drafting-before-enter)!! `index.html
 
 ## No I don't want to read your article I hate you
 
-Coding agents sit idle while you type the prompt, then spend 20 to 35 seconds searching your repo and writing edits after you press Enter. This project has the agent start while you are still typing: it hears the prompt as it is written, searches and reads the code, and drafts the edits in memory. Enter just writes the draft to disk.
+TL;DR: Coding agents sit idle while you type prompt right now, then spend 20 to 35 seconds searching your repo and writing edits after you press Enter. I view this as very inefficient, and this project has the agent start while you are still typing: it hears the prompt as it is written, searches and reads the code, and drafts the edits in memory. Enter just writes the draft to disk.
 
 - On twelve changes to Linux, React, Electron and QuantLib, the average wait after Enter went from 19.6 s to 6.5 s, with the same model, the same tools and every check still passing.
 - It costs 1.2 to 2 times as much per request, about 2 to 5 cents more.
