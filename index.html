@@ -179,16 +179,12 @@ td b { font-weight: 600; }
 </style>
 
 <div class="hero">
-<div class="banner" id="banner" role="note">
-  <p>This article was drafted with AI assistance, as it is a preliminary write-up of my results. I am planning to release a full version next week with more data and testing, fully written by me.</p>
-  <button type="button" id="banner-x" aria-label="Close this notice">×</button>
-</div>
 <div class="hero-main">
 <header class="top" id="top">
   <h1>Drafting Before Enter</h1>
   <p class="subtitle">Cutting Average Coding Agent Wait Times by 3x on Large Codebases, with the Same Model and Every Check Passing</p>
-  <p class="byline"><a href="https://tdli.me" target="_blank" rel="noopener">Thomas Dongze Li</a><span class="dot" aria-hidden="true">·</span>Dec 10, 2026<span class="dot" aria-hidden="true">·</span><a href="https://github.com/ThomasDLi/drafting-before-enter" target="_blank" rel="noopener">Code</a><span class="dot" aria-hidden="true">·</span><button type="button" id="note-btn" aria-expanded="false" aria-controls="note">Disclaimer</button></p>
-  <p class="note" id="note" hidden>This is independent work, not affiliated with any lab or with Carnegie Mellon University. This write-up was drafted with the assistance of AI while I prepare a proper write-up, to be released next week. Please direct all questions to my academic inbox: <span class="addr">thomasdli@cmu.edu</span></p>
+  <p class="byline"><a href="https://tdli.me" target="_blank" rel="noopener">Thomas Dongze Li</a><span class="dot" aria-hidden="true">·</span>Dec 10, 2026<span class="dot" aria-hidden="true">·</span><a href="https://github.com/ThomasDLi/drafting-before-enter" target="_blank" rel="noopener">Code</a><span class="dot" aria-hidden="true">·</span><button type="button" id="note-btn" aria-expanded="false" aria-controls="note">Work &amp; AI Disclaimer</button></p>
+  <p class="note" id="note" hidden>This is independent work, not affiliated with any lab or with Carnegie Mellon University. This article was drafted with AI assistance, as it is a preliminary write-up of my results. I am planning to release a full version next week with more data and testing, fully written by me. Please direct all questions to my academic inbox: <span class="addr">thomasdli@cmu.edu</span></p>
 </header>
 
 <section class="abstract" aria-labelledby="abs">
@@ -468,13 +464,6 @@ td b { font-weight: 600; }
   toTop();
   window.addEventListener('load', toTop);
   window.addEventListener('pageshow', toTop);
-
-  var banner = document.getElementById('banner'), bx = document.getElementById('banner-x');
-  try { if (localStorage.getItem('dbe-banner') === 'closed' && banner) banner.hidden = true; } catch (e) {}
-  if (bx && banner) bx.addEventListener('click', function () {
-    banner.hidden = true;
-    try { localStorage.setItem('dbe-banner', 'closed'); } catch (e) {}
-  });
 
   var nb = document.getElementById('note-btn'), note = document.getElementById('note');
   if (nb && note) nb.addEventListener('click', function () {
