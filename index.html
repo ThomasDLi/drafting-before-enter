@@ -1,0 +1,503 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Drafting Before Enter</title>
+<meta name="claude:search" content="A research write-up on a coding agent that reads a prompt while it is typed, searches the repository and drafts file edits before Enter. It gives wait times measured on Linux, React, Electron and QuantLib, the local-model variants that failed, a discussion, prior work and open questions. A white serif article with a contents list on the left that follows the reader, notes in the right margin, figures and tables.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+<style>
+/* Layout: centred title block, then three columns: a contents list that follows the reader, a 660px reading column, and notes in the right margin. Below 1240px the notes fold into the text; below 900px the contents list goes. */
+:root {
+  --bg: #ffffff;
+  --fg: #1b1b1a;
+  --muted: #6a6a67;
+  --faint: #8d8d89;
+  --rule: #dcdcd8;
+  --surface: #f1f1ee;
+  --accent: #1f6f5c;
+  --bar: #b9b9b4;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131312; --fg: #e9e8e3; --muted: #a3a29c; --faint: #7d7c77;
+    --rule: #33332f; --surface: #1e1e1c; --accent: #6cc7ae; --bar: #5a5a55; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131312; --fg: #e9e8e3; --muted: #a3a29c; --faint: #7d7c77;
+  --rule: #33332f; --surface: #1e1e1c; --accent: #6cc7ae; --bar: #5a5a55; color-scheme: dark;
+}
+html { scroll-behavior: smooth; scroll-padding-top: 2rem; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--serif); font-size: 18px; line-height: 1.52;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 3.5rem 6rem;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* opener: title and abstract fill the first screen, with a cue to scroll */
+.hero { min-height: calc(100vh - 3.5rem); min-height: calc(100svh - 3.5rem - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; }
+.hero-main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 1rem; }
+.cue { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.4rem 1rem calc(1.4rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--bg) 55%); font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-decoration: none; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s var(--ease), transform .25s var(--ease), color .2s var(--ease); }
+body.idle .cue { opacity: 1; transform: none; pointer-events: auto; transition: opacity .8s var(--ease), transform .8s var(--ease), color .2s var(--ease); }
+.cue:hover { color: var(--fg); }
+.cue svg { animation: bob 1.9s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+
+/* title block */
+header.top { text-align: center; display: flex; flex-direction: column; gap: 0.9rem; align-items: center; animation: rise .7s var(--ease) both; }
+h1 { font-size: clamp(2rem, 1.2rem + 1.6vw, 3rem); font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
+.subtitle { font-size: 1.15rem; font-style: italic; line-height: 1.35; margin: -0.3rem 0 0; max-width: 34rem; text-wrap: balance; }
+.byline { margin-top: 0.4rem !important; }
+.byline a { color: var(--fg); }
+.byline .dot { margin: 0 0.55em; color: var(--faint); }
+.byline button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-decoration-color: var(--faint); text-underline-offset: 3px; transition: color .2s var(--ease); }
+.byline button:hover, .byline button[aria-expanded="true"] { color: var(--fg); }
+.byline button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.note { font-family: var(--sans); font-size: 0.74rem; line-height: 1.55; color: var(--muted); max-width: 30rem; margin: -0.3rem 0 0; animation: rise .35s var(--ease) both; }
+.note .addr { color: var(--fg); user-select: all; white-space: nowrap; }
+.byline { font-family: var(--sans); font-size: 0.83rem; color: var(--muted); margin: 0; }
+.abstract { max-width: clamp(660px, 44vw, 820px); margin: 2.2rem auto 0; animation: rise .8s .05s var(--ease) both; }
+.abstract h2 { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: center; margin: 0 0 0.9rem; }
+.abstract p { font-size: clamp(0.88rem, 0.66rem + 0.34vw, 1.08rem); line-height: 1.5; margin: 0; }
+.cover { max-width: 700px; margin: 4.5rem auto 4.5rem; animation: rise .9s .1s var(--ease) both; }
+.cover .tw { overflow-x: auto; }
+.cover svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.cover text { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+.cover .lane { font-weight: 600; fill: var(--fg); }
+.cover .key { fill: var(--bar); }
+.cover .blk { fill: var(--surface); stroke: var(--bar); stroke-width: 1; }
+.cover .blk.live { fill: color-mix(in srgb, var(--accent) 16%, var(--bg)); stroke: var(--accent); }
+.cover .land { fill: var(--accent); }
+.cover .enter { stroke: var(--fg); stroke-width: 1.5; }
+.cover .in { fill: var(--fg); }
+.cover .onland { fill: var(--bg); }
+
+/* three columns */
+.layout { display: grid; grid-template-columns: 300px minmax(0, 660px) 300px; column-gap: 56px; justify-content: center; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-family: var(--sans); font-size: 0.72rem; padding-top: 0.35rem; padding-left: 56px; }
+nav.toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+nav.toc a { position: relative; display: block; padding-left: 14px; color: var(--muted); text-decoration: none; transition: color .25s var(--ease), transform .25s var(--ease); }
+nav.toc a::before { content: ""; position: absolute; left: 1px; top: 0.55em; width: 4px; height: 4px; border-radius: 50%; background: var(--fg); opacity: 0; transform: scale(0); transition: opacity .25s var(--ease), transform .3s var(--ease); }
+nav.toc a:hover { color: var(--fg); }
+nav.toc a.on { color: var(--fg); }
+nav.toc a.on::before { opacity: 1; transform: scale(1); }
+nav.toc a:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+article { min-width: 0; }
+details.disclaimer { font-family: var(--sans); font-size: 0.72rem; line-height: 1.55; color: var(--muted); max-width: 30rem; margin-top: -0.3rem; }
+details.disclaimer summary { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; list-style: none; padding: 0.25rem 0.7rem; border: 1px solid var(--rule); border-radius: 999px; transition: color .2s var(--ease), border-color .2s var(--ease); }
+details.disclaimer summary::-webkit-details-marker { display: none; }
+details.disclaimer summary::after { content: "+"; font-size: 0.9rem; line-height: 1; transition: transform .25s var(--ease); }
+details.disclaimer[open] summary::after { transform: rotate(45deg); }
+details.disclaimer summary:hover { color: var(--fg); border-color: var(--faint); }
+details.disclaimer summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+details.disclaimer p { margin: 0.7rem 0 0; animation: rise .35s var(--ease) both; }
+.disclaimer .addr { color: var(--fg); user-select: all; white-space: nowrap; }
+article > * { margin: 0 0 1.5rem; }
+article p { margin: 0 0 1.5rem; }
+h2 { position: relative; font-size: 1.4rem; font-weight: 700; line-height: 1.25; margin: 3.6rem 0 1.4rem; text-wrap: balance; }
+h3 { font-size: 1.3rem; font-weight: 400; font-style: italic; line-height: 1.3; margin: 2.8rem 0 1rem; text-wrap: balance; }
+h2 .hash { position: absolute; left: -1.1rem; top: 0; color: var(--faint); font-weight: 400; font-style: italic; text-decoration: none; opacity: 0; transform: translateX(4px); transition: opacity .2s var(--ease), transform .2s var(--ease); }
+h2:hover .hash, h2 .hash:focus-visible { opacity: 1; transform: none; }
+article ul { list-style: square; padding-left: 1.35rem; }
+article ul li + li { margin-top: 0.45rem; }
+article ul li::marker { font-size: 0.8em; }
+strong { font-weight: 700; }
+.q { font-style: italic; }
+code { font-family: var(--mono); font-size: 0.8em; background: var(--surface); padding: 0.08em 0.35em; border-radius: 3px; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color .2s var(--ease), color .2s var(--ease); }
+a:hover { text-decoration-color: var(--fg); }
+
+/* notes in the right margin */
+sup.ref { font-size: 0.62em; line-height: 0; vertical-align: super; font-variant-numeric: lining-nums; padding-left: 1px; }
+.sn { float: right; clear: right; width: 300px; margin-right: -356px; margin-top: 0.25rem; margin-bottom: 1.4rem; font-size: 0.83rem; line-height: 1.38; font-style: normal; font-weight: 400; color: var(--fg); transition: color .25s var(--ease); }
+.sn sup { font-size: 0.7em; margin-right: 0.2em; }
+
+/* figures and tables */
+figure { margin: 3rem 0; display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+figcaption { font-family: var(--sans); font-size: 0.68rem; line-height: 1.5; color: var(--muted); }
+figcaption b { font-weight: 600; }
+figure.tbl figcaption { font-family: var(--serif); font-style: italic; font-size: 1rem; color: var(--fg); text-align: center; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 400; color: var(--muted); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background-color .2s var(--ease); }
+tbody tr:hover { background: var(--surface); }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td b { font-weight: 600; }
+.chart { display: grid; grid-template-columns: minmax(7.5rem, 11.5rem) 1fr; row-gap: 0.7rem; column-gap: 1rem; align-items: center; font-family: var(--sans); font-size: 0.74rem; }
+.chart .track { border-left: 1px solid var(--fg); min-width: 0; display: flex; align-items: center; gap: 0.6rem; padding-block: 1px; }
+.chart .fill { height: 1rem; background: var(--bar); flex: none; transform-origin: left center; }
+.chart .fill.live { background: var(--accent); }
+.chart .v { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--fg); }
+.chart .axis { grid-column: 2; font-size: 0.66rem; color: var(--muted); }
+.chart.go .fill { animation: grow .9s var(--ease) both; }
+.chart.go .track:nth-of-type(3n) .fill { animation-delay: .05s; }
+.chart.go .v { animation: fade .6s .35s var(--ease) both; }
+.end { font-family: var(--sans); font-size: 0.78rem; text-align: center; margin-top: 4rem; }
+.end a { color: var(--muted); text-decoration: none; }
+.end a:hover { color: var(--fg); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: 200px minmax(0, 660px); }
+  nav.toc { padding-left: 0; }
+  .sn { float: none; display: block; width: auto; margin: 0.8rem 0 0.4rem; padding-left: 0.9rem; border-left: 1px solid var(--rule); color: var(--muted); }
+}
+@media (max-width: 900px) {
+  body { font-size: 17px; padding-block: 2.5rem 4rem; }
+  .hero { min-height: calc(100vh - 2.5rem); min-height: calc(100svh - 2.5rem - env(safe-area-inset-top, 0px)); }
+  .layout { grid-template-columns: minmax(0, 660px); }
+  nav.toc { display: none; }
+  .cover { margin: 2.5rem auto 3rem; }
+  h2 .hash { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="hero">
+<div class="hero-main">
+<header class="top" id="top">
+  <h1>Drafting Before Enter</h1>
+  <p class="subtitle">Cutting Average Coding Agent Wait Times by 3x on Large Codebases, with the Same Model and Every Check Passing</p>
+  <p class="byline"><a href="https://tdli.me">Thomas Dongze Li</a><span class="dot" aria-hidden="true">·</span>Dec 10, 2026<span class="dot" aria-hidden="true">·</span><button type="button" id="note-btn" aria-expanded="false" aria-controls="note">Disclaimer</button></p>
+  <p class="note" id="note" hidden>This is independent work, not affiliated with any lab or with Carnegie Mellon University. This write-up was drafted with the assistance of AI while I prepare a proper write-up, to be released next week. Please direct all questions to my academic inbox: <span class="addr">thomasdli@cmu.edu</span></p>
+</header>
+
+<section class="abstract" aria-labelledby="abs">
+  <h2 id="abs">Abstract</h2>
+  <p>Currently, coding agents do nothing while their users type the prompt. I study an agent that receives the prompt as it is typed, searches the repository, and drafts its edits in memory, so that Enter only has to write them to disk. The agent runs on an unmodified hosted model and receives the typed words as tool results. On twelve change requests to Linux, React, Electron and QuantLib, it cuts the mean wait after Enter from 19.6 s to 6.5 s against the same model and tools started at Enter, passes the same checks, and costs 1.2 to 2 times as much. The saving comes from searches and edits moved ahead of Enter. The method suits developers who need to understand their code and make many targeted changes to a large existing codebase: those who work on mission-critical systems, large open-source libraries and low-level software. Because it needs no new model, any agent with a tool loop could adopt it. When the prompt is vague the saving disappears, but in the case I tested the change was still correct, so the penalty is the extra cost and nothing else. I think the method works best for experienced engineers who want to iterate quickly, understand what they are writing, and keep their train of thought between requests. I also investigate several other hypothesized ways of saving the time: letting a hosted model think ahead without tools, pushing the typed words into a local model's key-value cache, having the model write itself notes as it reads, weaving the words into a reasoning model's thinking, and drafting code from a partial prompt. Without training, each either lowers quality or saves nothing.</p>
+</section>
+</div>
+<a class="cue" href="#cover"><span>Scroll to read</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+</div>
+
+<div class="cover" id="cover">
+  <div class="tw">
+    <svg viewBox="0 0 700 190" role="img" aria-label="Three lanes on one time axis. The user types until Enter. A cold agent searches, reads and writes only after Enter. A live agent searches, reads and drafts during typing, and lands the draft at Enter.">
+      <text class="lane" x="0" y="34">You</text>
+      <g class="key">
+        <rect x="70" y="22" width="9" height="14"/><rect x="83" y="22" width="9" height="14"/><rect x="96" y="22" width="9" height="14"/><rect x="109" y="22" width="9" height="14"/><rect x="122" y="22" width="9" height="14"/><rect x="141" y="22" width="9" height="14"/><rect x="154" y="22" width="9" height="14"/><rect x="167" y="22" width="9" height="14"/><rect x="186" y="22" width="9" height="14"/><rect x="199" y="22" width="9" height="14"/><rect x="212" y="22" width="9" height="14"/><rect x="225" y="22" width="9" height="14"/><rect x="244" y="22" width="9" height="14"/><rect x="257" y="22" width="9" height="14"/><rect x="276" y="22" width="9" height="14"/><rect x="289" y="22" width="9" height="14"/><rect x="302" y="22" width="9" height="14"/><rect x="315" y="22" width="9" height="14"/><rect x="334" y="22" width="9" height="14"/><rect x="347" y="22" width="9" height="14"/><rect x="360" y="22" width="9" height="14"/><rect x="379" y="22" width="9" height="14"/><rect x="392" y="22" width="9" height="14"/><rect x="405" y="22" width="9" height="14"/>
+      </g>
+      <line class="enter" x1="430" y1="8" x2="430" y2="160"/>
+      <text class="in" x="430" y="180" text-anchor="middle">Enter</text>
+
+      <text class="lane" x="0" y="88">Cold</text>
+      <rect class="blk" x="436" y="72" width="78" height="26"/><text class="in" x="475" y="89" text-anchor="middle">search</text>
+      <rect class="blk" x="518" y="72" width="60" height="26"/><text class="in" x="548" y="89" text-anchor="middle">read</text>
+      <rect class="blk" x="582" y="72" width="112" height="26"/><text class="in" x="638" y="89" text-anchor="middle">write</text>
+
+      <text class="lane" x="0" y="142">Live</text>
+      <rect class="blk live" x="150" y="126" width="78" height="26"/><text class="in" x="189" y="143" text-anchor="middle">search</text>
+      <rect class="blk live" x="232" y="126" width="60" height="26"/><text class="in" x="262" y="143" text-anchor="middle">read</text>
+      <rect class="blk live" x="296" y="126" width="128" height="26"/><text class="in" x="360" y="143" text-anchor="middle">draft</text>
+      <rect class="land" x="436" y="126" width="48" height="26"/><text class="onland" x="460" y="143" text-anchor="middle">land</text>
+    </svg>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <ul>
+      <li><a href="#intro" class="on">Introduction</a></li>
+      <li><a href="#matters">What matters before Enter</a></li>
+      <li><a href="#methods">Methods and results</a></li>
+      <li><a href="#impl">Implementation</a></li>
+      <li><a href="#reasoning">The prompt as reasoning</a></li>
+      <li><a href="#discussion">Discussion</a></li>
+      <li><a href="#closing">Closing thoughts</a></li>
+    </ul>
+  </nav>
+
+  <article>
+    <p id="intro" data-sec>Coding agents now make changes in repositories of a hundred thousand files; each request begins with a prompt, and a careful prompt takes a minute or more to type.</p>
+    <p>It seems wasteful for the agent to sit idle through that minute. Much of what it will need is on the screen long before Enter: the subsystem, the value to change, often the place. After Enter, the agent spends most of its time on work that needed only those early words. It searches the tree, reads the code, and then writes. In my measurements this took 20 to 35 seconds per request on large repositories, which is long enough to break a developer's concentration and too short to do anything else with.</p>
+    <p>The idea has a precedent in mobile software: early Instagram began uploading a photo as soon as the user had chosen it, while they were still writing the caption. Mobile networks were slow then, and by the time the user pressed Share the upload was usually finished, so posting seemed instant. Model generation is slow today in the way uploads were slow then, and I look for the saving in the same place: do the slow work while the user is still typing.</p>
+    <p>The idea we consider here is to treat the prompt as a stream. The agent receives the words as they are typed, starts work at once, and holds its edits in a private draft until Enter. Enter then lands the draft.</p>
+    <p>Two terms recur throughout, and we fix them here:</p>
+    <ul>
+      <li><strong>Cold:</strong> the agent sees nothing until Enter. It then receives the whole prompt at once and does all of its searching, reading and writing after that moment. This is how coding agents work today, and it is the baseline in every comparison.</li>
+      <li><strong>Live:</strong> the agent receives the prompt as it is typed and may search, read and draft edits before Enter. At Enter the draft is written to disk, and the agent does only what is left.</li>
+    </ul>
+    <p>The two differ only in when the agent starts. The model, its tools and the prompt are the same, and the wait is counted from Enter in both.</p>
+    <p>A live agent has three practical attractions:</p>
+    <ul>
+      <li><strong>A shorter wait:</strong> work done during typing is work the user does not wait for.</li>
+      <li><strong>No change to the model:</strong> the version we look at here runs on an ordinary hosted model through its public API.</li>
+      <li><strong>No early writes:</strong> the draft lives in memory, so nothing on disk changes until the user commits.</li>
+    </ul>
+    <p>Acting on partial input has been studied for typed question answering<sup class="ref">1</sup><span class="sn"><sup>1</sup><a href="https://arxiv.org/abs/2406.14319">LiveMind: Low-Latency Large Language Models with Simultaneous Inference</a> (2024)</span> and for speech,<sup class="ref">2</sup><span class="sn"><sup>2</sup><a href="https://arxiv.org/abs/2605.13360">Speculative Interaction Agents</a> (2026)</span> with reported latency gains of 1.3x to more than 2x. I found no study of it for a coding agent, where the work is search and file edits and where a wrong early guess costs a rewrite. It is also unclear from the literature which part of the early work pays: reading the prompt, reasoning about it, or acting on it. The question is: <span class="q">can an agent that starts before Enter match one that starts at Enter on correctness, and how much of the wait does it remove?</span></p>
+    <p>In my experiments it matches cold on every check I ran and removes about two thirds of the wait, provided the prompt says early what to change and where. The saving comes almost entirely from searches and edits moved ahead of Enter. Attempts to make a model reason about the unfinished prompt, without tools, either lost quality or saved nothing.</p>
+    <p>I expect the method to be most useful to experienced engineers who work on large existing codebases: mission-critical systems, large open-source libraries and low-level software. Such engineers make many targeted changes a day, want to understand each one, and lose their train of thought in the wait between them. These are the uses I had in mind, and they need not be the only ones: any interface in which a person composes a request over time, typed or spoken, gives an agent the same head start. Which applications benefit most is an open question, and one I intend to pursue.</p>
+
+    <h2 id="matters" data-sec><a class="hash" href="#matters" aria-label="Link to this section">#</a>What matters for working before Enter</h2>
+    <p>I built the idea in stages, each allowing the model to do more before Enter, and measured the wait after Enter at each stage. I then ran the final engine on twelve change requests to Linux, React, Electron and QuantLib, against a cold agent with the same model and tools. Separately, I tested the more literal form of the idea on local models, where the key-value cache is under direct control.</p>
+    <p>I find that:</p>
+    <ul>
+      <li>On twelve changes to four large codebases, the live engine cuts the mean wait after Enter from 19.6 s to 6.5 s, and to 3.9 s when the user pauses 2.5 s before Enter. Both agents pass the same checks.</li>
+      <li>The saving comes from tool calls and edits. Searching before Enter takes the wait from 18.0 s to 12.3 s; drafting edits as well takes it to 8.5 s. Hearing the prompt early without acting on it saves nothing.</li>
+      <li>The prompt's wording decides the gain. A prompt that says what and where is on disk at Enter. A vague prompt of similar length is no faster than cold.</li>
+      <li>The live engine costs 1.2 to 2 times as much per request. In practice, this costs 2 to 5 cents more: about 10 cents a request against 5 to 8 cold, on Claude Opus 5.5 at API prices.</li>
+      <li>On local models, pushing typed words into the cache is free and useless, and letting the model reason on the partial prompt lowers its score on the finished one. This held at 7B, at 32B, and for a 30B reasoning model.</li>
+      <li>Text checks are not enough. Compiling and running the results exposed two defects that every text check had passed.</li>
+    </ul>
+
+    <h2 id="methods" data-sec><a class="hash" href="#methods" aria-label="Link to this section">#</a>Methods and results</h2>
+    <p>The engine keeps one conversation per folder with a hosted model. The model has a tool named <code>listen</code>; each call returns the words typed since the last call, released every twelve words, at a pause, or at Enter. Between calls the model searches and reads the repository and writes edits into an in-memory overlay. After 1.2 s without a key it is shown its draft as a diff and compares it with the text so far. Enter writes the overlay to disk. A further model turn runs only if words remain unheard, work is unfinished, or nothing was drafted. Before finishing, the model must search for what depends on the change: callers, tests, stubs and docs.</p>
+    <p>Because the conversation only grows, nothing already sent is rewritten, and about 86% of input tokens were served from the provider's prompt cache. Here are the details of my experimental setup:</p>
+    <ul>
+      <li>I used Claude Opus 5.5 at low reasoning effort for the live and cold agents alike.</li>
+      <li>I wrote twelve change requests: six on Linux (97,000 files), React and Electron, and six on QuantLib. Each is written as spoken thought, names no file, and touches one to eleven files.</li>
+      <li>A script typed each prompt at a steady rate in real time.</li>
+      <li>I measured the seconds from Enter until the request was finished. Search time counts; one grep of the kernel takes about 3.5 s.</li>
+      <li>I wrote 65 text checks that confirm the right change in the right files. The QuantLib results were also compiled and run against hidden programs.</li>
+      <li>As an outside reference I ran headless Claude Code on the same model and effort, given the whole prompt.<sup class="ref">3</sup><span class="sn"><sup>3</sup>Claude Code carries a much larger context per call, so the comparison with it is not like for like. Cold is the fair baseline.</span></li>
+    </ul>
+    <p>Each cell is one run.</p>
+
+    <h3 id="wait">Wait after Enter</h3>
+    <p>Figure 1 shows the mean wait over all twelve tasks. Cold and live are as defined in the introduction. In the third condition, live with a pause, the script waits 2.5 s after the last word before pressing Enter, as a person rereading the prompt might. Every condition passed 65 of 65 text checks.</p>
+    <figure>
+      <div class="chart" role="img" aria-label="Mean wait after Enter over twelve tasks: Claude Code 34.5 seconds, cold 19.6, live 6.5, live with pause 3.9.">
+        <div class="axis">Seconds after Enter</div>
+        <div>Claude Code, low effort</div><div class="track"><div class="fill" style="width:80%"></div><span class="v">34.5</span></div>
+        <div>Cold</div><div class="track"><div class="fill" style="width:45.4%"></div><span class="v">19.6</span></div>
+        <div>Live</div><div class="track"><div class="fill live" style="width:15.1%"></div><span class="v">6.5</span></div>
+        <div>Live, 2.5 s pause</div><div class="track"><div class="fill live" style="width:9%"></div><span class="v">3.9</span></div>
+      </div>
+      <figcaption><b>Figure 1:</b> Mean wait after Enter on twelve change requests to Linux, React, Electron and QuantLib. The live engine waits about a third as long as a cold agent with the same model and tools.</figcaption>
+    </figure>
+    <p>The live engine waits 3.5 times less than cold on the first six tasks and 2.9 times less on QuantLib. With a short pause before Enter, two tasks in an earlier run landed with no model turn at all.</p>
+    <p>The mean hides a split, which we can see in the table below for QuantLib. Tasks the model could commit to early were finished in 3 to 5 s. (Compare the bold numbers.) Tasks whose content arrived late were not drafted.</p>
+    <figure class="tbl">
+      <div class="tw"><table>
+        <thead><tr><th>Task</th><th class="num">Cold</th><th class="num">Live</th><th>State at Enter</th></tr></thead>
+        <tbody>
+          <tr><td>New overnight index: 7 files, 3 build systems</td><td class="num">31.7</td><td class="num"><b>3.0</b></td><td>Fully drafted</td></tr>
+          <tr><td>Shared solver cap</td><td class="num">15.2</td><td class="num"><b>4.7</b></td><td>Drafted</td></tr>
+          <tr><td>New currency</td><td class="num">10.5</td><td class="num"><b>3.1</b></td><td>Drafted</td></tr>
+          <tr><td>One-off holiday and its test lists</td><td class="num">19.7</td><td class="num">8.0</td><td>Calendar drafted, tests after</td></tr>
+          <tr><td>Closed-form Greek</td><td class="num">28.3</td><td class="num">10.5</td><td>Not drafted</td></tr>
+          <tr><td>Volatility ceiling in 9 headers</td><td class="num">23.8</td><td class="num">15.0</td><td>Not drafted</td></tr>
+        </tbody>
+      </table></div>
+      <figcaption>Wait after Enter, in seconds, for the six QuantLib tasks</figcaption>
+    </figure>
+    <p>The two undrafted tasks are instructive: the Greek needs a derivation that depends on the whole request; the ceiling task lists instruments one by one, and the model waited for the list to end. In both cases the model still gained from having read the relevant code.</p>
+
+    <h3 id="stages">Where the saving comes from</h3>
+    <p>To see which part of the early work pays, I allowed the model progressively more before Enter, on the six Linux, React and Electron tasks.<sup class="ref">4</sup><span class="sn"><sup>4</sup>The first three bars use a simulated typing clock and are the mean of two runs. The last two are the engine in real time, one run, after the search for dependents was added.</span></p>
+    <figure>
+      <div class="chart" role="img" aria-label="Mean wait by what the model may do before Enter: nothing 18.0 seconds, search and read 12.3, also draft 8.5, real-time engine 5.2, engine with pause 3.5.">
+        <div class="axis">Seconds after Enter</div>
+        <div>Nothing (cold)</div><div class="track"><div class="fill" style="width:80%"></div><span class="v">18.0</span></div>
+        <div>Search and read</div><div class="track"><div class="fill" style="width:54.7%"></div><span class="v">12.3</span></div>
+        <div>Also draft edits</div><div class="track"><div class="fill" style="width:37.8%"></div><span class="v">8.5</span></div>
+        <div>Real-time engine</div><div class="track"><div class="fill live" style="width:23.1%"></div><span class="v">5.2</span></div>
+        <div>Engine, 2.5 s pause</div><div class="track"><div class="fill live" style="width:15.6%"></div><span class="v">3.5</span></div>
+      </div>
+      <figcaption><b>Figure 2:</b> Mean wait after Enter by what the model may do before Enter, on six tasks. Each added permission removes part of the wait.</figcaption>
+    </figure>
+    <p>We can now see where the time goes. I split each cold run's turns after Enter by position: the last turn closes the request, the one before it writes the edits, and the earlier ones ask for lookups.<sup class="ref">5</sup><span class="sn"><sup>5</sup>The split is by position and is an inference: I did not label turns by content, and on some tasks an earlier turn also makes an edit. Each turn's time includes the model's thinking, which I did not record separately. Twelve runs: the six tasks, twice.</span> Figure 3 shows the mean over twelve cold runs.</p>
+    <figure>
+      <div class="chart" role="img" aria-label="Mean time per step of a cold run, 18.0 seconds in total: lookup turns 7.3 seconds, running the searches 1.3, the writing turn 6.7, the closing turn 2.7.">
+        <div class="axis">Mean seconds per cold run, and share of the 18.0 s wait</div>
+        <div>Lookup turns (3.2 per run)</div><div class="track"><div class="fill" style="width:72%"></div><span class="v">7.3 &nbsp;40%</span></div>
+        <div>Running the searches</div><div class="track"><div class="fill" style="width:13%"></div><span class="v">1.3 &nbsp;7%</span></div>
+        <div>Writing turn</div><div class="track"><div class="fill" style="width:66.1%"></div><span class="v">6.7 &nbsp;37%</span></div>
+        <div>Closing turn</div><div class="track"><div class="fill" style="width:26.6%"></div><span class="v">2.7 &nbsp;15%</span></div>
+      </div>
+      <figcaption><b>Figure 3:</b> Where a cold agent's wait goes. Finding and reading the code takes nearly half of it; writing the edits takes a little over a third. No step is reasoning about the prompt alone.</figcaption>
+    </figure>
+    <p>Two things follow. Nearly half the wait goes to finding and reading code, and most of that is the model's own turns; the searches themselves are quick. Searching early removes this part. The writing turn is a further third; drafting early removes most of it, and when the draft is complete, what remains is one confirming turn of 2 to 6 s.</p>
+    <p>The breakdown also explains a choice I made. No step in it is reasoning about the prompt on its own: the model's thinking is tied to a lookup it is about to request or an edit it is about to write, and both need the repository. A model that only thinks ahead while the user types therefore has little left to shorten. This is why I stopped pursuing reasoning woven through the typing as the main method and moved the tool calls instead.</p>
+    <p>Listening alone does not help: in an earlier experiment on eight small tasks, a model that received the prompt as it was typed, and could think but not act, waited 15.6 s after Enter against 12.8 s cold. Its first turn after Enter took as long as a cold build. Thinking ahead did not shorten the writing.</p>
+
+    <h3 id="wording">Prompt wording</h3>
+    <p>I asked for the same kernel counter three ways.</p>
+    <figure class="tbl">
+      <div class="tw"><table>
+        <thead><tr><th>Prompt</th><th class="num">Words</th><th class="num">First edit on disk</th><th class="num">Finished</th></tr></thead>
+        <tbody>
+          <tr><td>Specific: says what to count and where</td><td class="num">138</td><td class="num"><b>0.0</b></td><td class="num"><b>3.5</b></td></tr>
+          <tr><td>Casual and long: “go find them all”</td><td class="num">130</td><td class="num">5.3</td><td class="num">16.2</td></tr>
+          <tr><td>Casual and short</td><td class="num">66</td><td class="num">28.9</td><td class="num">31.6</td></tr>
+        </tbody>
+      </table></div>
+      <figcaption>One kernel change asked three ways; seconds after Enter, one run each</figcaption>
+    </figure>
+    <p>Told to go and find things, the model spends the typing time searching and commits to nothing. The vague prompts still produced a good change, in seven files against five; they were simply no faster than cold. Length helps a little; saying what and where, early, helps far more.</p>
+    <p>Two related cases cost time. When the user changes a value late, the model redoes the edit after Enter. When the last words add work, such as a request to update the docs, that work starts at Enter; one Electron task of this kind took 14.8 s.</p>
+
+    <h3 id="build">Building the results</h3>
+    <p>Text checks show that the right words are in the right files. To learn whether the changes work, I built them. The kernel compiled and booted in a virtual machine: the new counter read 707 after 707 forced failures, and the scheduler value read 1500000 as requested. React's reconciler suite passed 1,167 tests, as the untouched tree does. The changed Electron function passed 12 of 12 cases, where the original passed 6. All six QuantLib results compiled and behaved under every condition.</p>
+    <p>Building also exposed two defects that the text checks had passed. The first version of the engine left a kernel test harness that no longer compiled, and left two React tests asserting the old value. Claude Code had updated both. This is why the engine now searches for dependents before it finishes. Later runs updated both places; I confirmed this from the diffs and did not rebuild.</p>
+
+    <h2 id="impl" data-sec><a class="hash" href="#impl" aria-label="Link to this section">#</a>Implementation</h2>
+    <p>An agent that edits files while its user is still typing could easily be a nuisance. The design goal was that the user should notice nothing until Enter: no file changing under the editor, no build triggered early, no prompt interrupted. These are the choices that mattered in practice.</p>
+    <ul>
+      <li><strong>The draft is an overlay:</strong> edits made before Enter go into a table in memory that maps each path to its drafted text, beside a copy of what was on disk. The model's own reads and searches see the drafted versions. The working tree, the editor, file watchers and git see nothing.</li>
+      <li><strong>Landing leaves ordinary uncommitted changes:</strong> Enter writes the overlay into the working tree and stops there; the engine never commits, so the user reviews the result with their own <code>git diff</code> and keeps their own history.</li>
+      <li><strong>Git does the merging:</strong> if the user edits a file while a draft of it is pending, the engine runs a three-way merge with <code>git merge-file</code>, using the version it first read as the base. On overlap it leaves the user's file alone and reports the conflict.</li>
+      <li><strong>Undo is one step:</strong> the engine keeps the before and after of every file in the last landing and restores them on request, unless a file has changed since.</li>
+      <li><strong>Clearing the prompt drops the draft:</strong> nothing was written, so nothing needs to be reverted.</li>
+      <li><strong>Typing is never blocked:</strong> words reach the model in batches, and a model turn in flight is not interrupted; new words arrive at its next step. When the user goes back and changes earlier text, the model is sent the prompt as it now reads in full.</li>
+      <li><strong>The conversation only grows:</strong> no earlier message is rewritten, which is what lets the provider's prompt cache serve most of each turn and keeps the many small turns cheap.</li>
+      <li><strong>Search uses the repository's own index:</strong> in a git repository the engine searches with <code>git grep</code>, untracked files included, and then overlays the drafted files on the result.</li>
+      <li><strong>The user's tests can close the loop:</strong> an optional command runs after landing, and a failure goes back to the model, at most twice.</li>
+      <li><strong>Files come back as they were found:</strong> Windows line endings are preserved. The first version rewrote them and turned a one-line edit into a 10,000-line diff.</li>
+      <li><strong>The engine listens only to its own machine:</strong> its endpoints refuse requests from any other origin.</li>
+    </ul>
+    <p>An earlier version kept the draft as a second git repository that mirrored the project and committed each change there. The overlay is simpler and needs no copy of the tree.</p>
+
+    <h2 id="reasoning" data-sec><a class="hash" href="#reasoning" aria-label="Link to this section">#</a>The prompt as the model's own reasoning</h2>
+    <p>The first form of the idea was more literal. A prompt is the user's chain of thought, so we might feed it into the model's cache word by word and let the model's own reasoning grow alongside it. A hosted API does not allow this, so I tested it on local models. The laptop results are mine. The rest were run by a research agent on a rented GPU.<sup class="ref">6</sup><span class="sn"><sup>6</sup>I wrote the brief and the first script. I report the agent's numbers and have not audited its raw files. Four cells of a final combined experiment were not run before the GPU time ended.</span> All runs use five single-file Python tasks with 56 hidden checks, greedy decoding, and one run per cell.</p>
+
+    <h3 id="prefill">Cache prefill and private notes</h3>
+    <p>Pushing each typed word into the key-value cache is free. Qwen2.5-Coder at 7B and at 32B scored 36 of 56 both cold and prefilled, and on the laptop the outputs were identical. The first token arrived 1 to 2 s sooner. The total wait did not change: reading was never the slow part.</p>
+    <p>Letting the model write itself notes between chunks of the prompt made matters worse. Scores fell from 36 to 10 on the laptop 7B model, and to 15 and 25 on the GPU at 7B and 32B. The model commits to early guesses and does not revise them; size did not rescue it.</p>
+
+    <h3 id="weave">Words woven into the thinking</h3>
+    <p>A reasoning model offers a cleaner test. We can append the typed words inside its open thinking block, in one cache, so that its reasoning and the user's words interleave. Figure 4 shows the scores for Qwen3-30B-A3B-Thinking under a 1,024-token thinking cap.</p>
+    <figure>
+      <div class="chart" role="img" aria-label="Hidden checks passed of 56: cold 45, cache prefill 44, open user turn 38, woven at clause ends 26, woven per word 17.">
+        <div class="axis">Checks passed, of 56</div>
+        <div>Cold</div><div class="track"><div class="fill" style="width:68.3%"></div><span class="v">45</span></div>
+        <div>Cache prefill</div><div class="track"><div class="fill" style="width:66.8%"></div><span class="v">44</span></div>
+        <div>Open user turn</div><div class="track"><div class="fill" style="width:57.7%"></div><span class="v">38</span></div>
+        <div>Woven, at clause ends</div><div class="track"><div class="fill live" style="width:39.5%"></div><span class="v">26</span></div>
+        <div>Woven, per word</div><div class="track"><div class="fill live" style="width:25.8%"></div><span class="v">17</span></div>
+      </div>
+      <figcaption><b>Figure 4:</b> Hidden checks passed by a 30B reasoning model when typed words are interleaved with its thinking. Only the two woven variants shortened the thinking after Enter, and both lost checks that cold passed.</figcaption>
+    </figure>
+    <p>No variant both kept the score and shortened the thinking. Where weaving cut the thinking after Enter to a single token, the scores on successive tasks were 8 of 10, 9 of 11 and 0 of 12. The variants that kept the score thought to the cap again after Enter.</p>
+    <p>We should read these numbers with two cautions. Differences of about two checks per task are noise.<sup class="ref">7</sup><span class="sn"><sup>7</sup>Cold and cache prefill receive the same text and differ by up to two checks on a task. In one cell, a single near-tied token decided differently by two library versions moved the score from 2 of 10 to 8 of 10.</span> And the cap hides the model's natural thinking length: a cold rerun at 4,096 tokens scored 43, took three times as long, and still hit the cap on four of five tasks.</p>
+
+    <h3 id="localdraft">Drafts on a local model</h3>
+    <p>I also had the 32B coder draft code from a partial prompt and patch it at Enter. This gave no gain over the suite. A draft started in a 2.5 s pause, with the whole prompt known, saved 2.5 s per task, which is the pause itself. Its score rose from 36 to 49, but a control showed that the same draft prompt started at Enter also scores 49. The gain belongs to the prompt's wording; the early start contributed nothing.</p>
+
+    <h2 id="discussion" data-sec><a class="hash" href="#discussion" aria-label="Link to this section">#</a>Discussion</h2>
+
+    <h3 id="why">Why tool calls move and reasoning does not</h3>
+    <p>Let us ask why acting early works when reasoning early does not. A search made on half a prompt is still valid when the prompt is finished. The file it found is the right file, and reading it early costs nothing later; reasoning does not share this property. A conclusion drawn from half a request is conditioned on a request the user did not make, and an untrained model does not go back and revise it.</p>
+    <p>Edits sit between the two. An edit drafted early is usually still right, and when it is wrong the diff makes the error visible and cheap to fix. I think this is why drafting works where notes do not: the draft is an object the model can check against the final text, while a note is only more context.</p>
+    <p>This reading predicts that training could close the gap for reasoning, and StreamingThinker<sup class="ref">8</sup><span class="sn"><sup>8</sup><a href="https://arxiv.org/abs/2510.17238">StreamingThinker: Large Language Models Can Think While Reading</a> (2025). It fine-tunes a model to reason sentence by sentence as input arrives, with a changed attention mask, changed position encoding and two caches.</span> reports that it does for maths and question answering. I did not train a model.</p>
+
+    <h3 id="who">Who this is for, and why it matters</h3>
+    <p>The method suits developers who need to understand their code and make many targeted changes to a large existing codebase: those who work on mission-critical systems, large open-source libraries and low-level software. Such a developer knows roughly where things live and already types prompts that say what and where, which is the condition under which the edit is on disk at Enter.</p>
+    <p>It does less for other work. A new project in an empty folder gives the agent nothing to search; a large refactor takes longer to write than the prompt takes to type; a short or vague prompt gains nothing, and a tight token budget may not bear the extra cost.</p>
+    <p>I see three reasons the result matters. First, the wait after Enter is dead time, and a developer who sends fifty requests a day at 20 s each spends a quarter of an hour of it; a wait of a few seconds is short enough to watch, where a wait of twenty invites a switch to something else. I have not measured whether attention holds better, and it is the main reason to want this. Second, the method needs no new model, no fine-tuning and no access to model internals, so an editor panel, a terminal agent or a dictation interface could adopt it with a tool loop and a draft. Third, it changes what a prompt is. When the agent works as the prompt is written, the order of the words matters, and putting the what and the where first becomes a skill that pays.</p>
+
+    <h3 id="cost">Cost</h3>
+    <p>The live engine cost about 2x cold on the first six tasks ($0.31 against $0.60) and 1.2x on QuantLib ($0.47 against $0.57). The extra spend is the turns taken during typing. Each is cheap, because most of its input is read from cache; but there are many. A request costs roughly 5 to 15 cents on this model.</p>
+    <p>There is a second cost. The typed text reaches the model provider before Enter, including text the user later deletes.</p>
+
+    <h3 id="prior">Relation to prior work</h3>
+    <p>LiveMind runs inference on incomplete typed input and reports 59 to 84% lower latency on multiple-choice questions. Speculative Interaction Agents calls tools on partial speech and holds unsafe tools until the input is final. PredGen<sup class="ref">9</sup><span class="sn"><sup>9</sup><a href="https://arxiv.org/abs/2506.15556">PredGen: Accelerated Inference of Large Language Models through Input-Time Speculation for Real-Time Speech Interaction</a> (2025)</span> generates speculatively while the user speaks.</p>
+    <p>My work differs in three respects. The agent writes before the input is final, into a private draft that Enter lands. The setting is typed coding prompts on real repositories. And the typing reaches an unmodified hosted model through tool results, so the method needs neither a model server nor fine-tuning. My local-model experiments are the untrained form of StreamingThinker's method applied to code, and they fail much as that paper's untrained baseline does.<sup class="ref">10</sup><span class="sn"><sup>10</sup>My search was ten web queries and missed three of these papers on its first pass. I claim only that I did not find this application.</span></p>
+
+    <h3 id="limits">Limitations</h3>
+    <p>Each cell is a single run, and per-task waits vary by several seconds between runs; the threefold mean held across two task sets. I wrote the tasks and the checks myself. Typing was simulated at a steady rate, which is kinder than a person who stops, deletes and rewrites. I have used the engine by hand for one session, and nothing was counted. Every engine result uses one model at one effort level. Only the QuantLib results were built under all four conditions; on the other six tasks I built the live results alone, and Electron's C++ change was not built.</p>
+
+    <p>The harness is deliberately plain: a handful of tools, a short system prompt, and no sub-agents, planning step or project memory. The principal question was whether the method is possible at all, and how well it can be made to work when the live and cold agents share an identical environment; a plain harness answers that most cleanly. A full product such as Cursor or Claude Code carries far more context and machinery in every request. Whether the saving holds there, grows or shrinks is not known, and it is the next thing I intend to test.</p>
+
+    <h3 id="open">Open questions</h3>
+    <ul>
+      <li>Does the saving change inside an elaborate harness such as Cursor or Claude Code, where each request carries far more context?</li>
+      <li>Does the saving hold under real typing, with its pauses and deletions?</li>
+      <li>Can the model be made to draft a best guess on a vague prompt without losing quality when the guess is wrong?</li>
+      <li>Would a model trained to reason on partial input add to the saving from tool calls, or does the tool work already consume the typing time?</li>
+      <li>Can a smaller model take the listening and search turns and hand its findings to a larger one for the edits?</li>
+      <li>How does the method scale to repositories of millions of files, where one search may outlast the prompt?</li>
+    </ul>
+
+    <h2 id="closing" data-sec><a class="hash" href="#closing" aria-label="Link to this section">#</a>Closing thoughts</h2>
+    <p>The time a user spends typing is time an agent can use, and on targeted changes to large codebases it is enough to do most of the work. The useful part of that work is the part that survives the rest of the prompt: finding the code, reading it, and drafting an edit that can be checked.</p>
+    <p>I began by trying to make a model think along with its user and ended by having it look things up. The first remains the more interesting problem; I expect it to need training, and I would like to see it tried on code.</p>
+    <p>Nothing in the method is tied to my engine. It needs three things: a tool loop, a way to hand the model the words typed since its last step, and a place to hold edits until Enter. Every coding agent and harness already has the first, and the other two are small additions. I would love to see “Live Prompt Eval” offered as an option in the tools I use today.</p>
+    <p>The applications are open: I tested targeted changes to large codebases because that is the work I know. Dictated prompts, code review, and agents outside programming are untested, and each gives the agent the same idle minute to use. I plan to investigate further, beginning with recorded typing from real sessions, tasks written by other people, a wider range of models, and the same method inside a full harness.</p>
+
+    <p class="end"><a href="#top">back to top</a></p>
+  </article>
+</div>
+
+<script>
+(function () {
+  // In-page links scroll without writing a #section into the address, so a copied link always opens at the top.
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (!a) return;
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (!el) return;
+    ev.preventDefault();
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  });
+  function toTop() {
+    var root = document.documentElement, was = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); root.style.scrollBehavior = was;
+  }
+  toTop();
+  window.addEventListener('load', toTop);
+  window.addEventListener('pageshow', toTop);
+
+  var nb = document.getElementById('note-btn'), note = document.getElementById('note');
+  if (nb && note) nb.addEventListener('click', function () {
+    note.hidden = !note.hidden;
+    nb.setAttribute('aria-expanded', String(!note.hidden));
+  });
+
+  var links = [].slice.call(document.querySelectorAll('nav.toc a'));
+  var secs = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var tick = false;
+  function mark() {
+    tick = false;
+    var at = 0;
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i] && secs[i].getBoundingClientRect().top < window.innerHeight * 0.35) at = i;
+    }
+    links.forEach(function (a, i) { a.classList.toggle('on', i === at); });
+  }
+  var hero = document.querySelector('.hero'), idleTimer = null;
+  function wait(ms) {
+    clearTimeout(idleTimer);
+    document.body.classList.remove('idle');
+    if (hero && window.scrollY < hero.offsetHeight * 0.5) {
+      idleTimer = setTimeout(function () { document.body.classList.add('idle'); }, ms);
+    }
+  }
+  window.addEventListener('scroll', function () {
+    wait(2600);
+    if (!tick) { tick = true; requestAnimationFrame(mark); }
+  }, { passive: true });
+  wait(3200);
+  mark();
+
+  var charts = [].slice.call(document.querySelectorAll('.chart'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('go'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.35 });
+    charts.forEach(function (c) { io.observe(c); });
+  }
+})();
+</script>
+
+</body></html>
