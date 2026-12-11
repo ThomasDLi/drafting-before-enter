@@ -1,0 +1,47 @@
+{
+ "electron/devtools/cold": {
+  "usd": 0.0434,
+  "turns": 5,
+  "wait": 10.6,
+  "typing": 30,
+  "after": [
+   2.0,
+   1.4,
+   2.8,
+   2.4,
+   2.1
+  ],
+  "searching": 0.2,
+  "looked_before": 0,
+  "looked_after": 4,
+  "edits": 1,
+  "passed": 3,
+  "of": 3,
+  "failed": [],
+  "files": [
+   "shell/browser/ui/inspectable_web_contents.cc"
+  ],
+  "diff": "diff --git a/shell/browser/ui/inspectable_web_contents.cc b/shell/browser/ui/inspectable_web_contents.cc\nindex aba90e8..0616214 100644\n--- a/shell/browser/ui/inspectable_web_contents.cc\n+++ b/shell/browser/ui/inspectable_web_contents.cc\n@@ -377,7 +377,7 @@ InspectableWebContents* InspectableWebContents::FromDevToolsWebContents(\n // static\n void InspectableWebContents::RegisterPrefs(PrefRegistrySimple* registry) {\n   registry->RegisterDictionaryPref(kDevToolsBoundsPref,\n-                                   RectToDictionary(gfx::Rect{0, 0, 800, 600}));\n+                                   RectToDictionary(gfx::Rect{0, 0, 1280, 800}));\n   registry->RegisterDoublePref(kDevToolsZoomPref, 0.);\n   registry->RegisterDictionaryPref(kDevToolsPreferences);\n }\n"
+ },
+ "electron/devtools/explore": {
+  "usd": 0.0543,
+  "turns": 6,
+  "wait": 4.4,
+  "typing": 30,
+  "after": [
+   2.4,
+   1.6
+  ],
+  "searching": 0.2,
+  "looked_before": 4,
+  "looked_after": 0,
+  "edits": 1,
+  "passed": 3,
+  "of": 3,
+  "failed": [],
+  "files": [
+   "shell/browser/ui/inspectable_web_contents.cc"
+  ],
+  "diff": "diff --git a/shell/browser/ui/inspectable_web_contents.cc b/shell/browser/ui/inspectable_web_contents.cc\nindex aba90e8..0616214 100644\n--- a/shell/browser/ui/inspectable_web_contents.cc\n+++ b/shell/browser/ui/inspectable_web_contents.cc\n@@ -377,7 +377,7 @@ InspectableWebContents* InspectableWebContents::FromDevToolsWebContents(\n // static\n void InspectableWebContents::RegisterPrefs(PrefRegistrySimple* registry) {\n   registry->RegisterDictionaryPref(kDevToolsBoundsPref,\n-                                   RectToDictionary(gfx::Rect{0, 0, 800, 600}));\n+                                   RectToDictionary(gfx::Rect{0, 0, 1280, 800}));\n   registry->RegisterDoublePref(kDevToolsZoomPref, 0.);\n   registry->RegisterDictionaryPref(kDevToolsPreferences);\n }\n"
+ }
+}

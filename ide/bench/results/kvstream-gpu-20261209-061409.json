@@ -1,0 +1,32 @@
+{
+ "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+ "expenses/cold": {
+  "text": "```python\n# expenses.py\n\ndef summarize(rows):\n    total = 0\n    by_category = {}\n    by_month = {}\n\n    for row in rows:\n        date = row['date']\n        category = row['category']\n        amount = row['amount']\n\n        if amount is not None:\n            total += amount\n            if category not in by_category:\n                by_category[category] = 0\n            by_category[category] += 1\n\n            if date not in by_month:\n                by_month[date] = 0\n            by_month[date] += 1\n\n    return {\n        'total': total,\n        'by_category': by_category,\n        'by_month': by_month\n    }\n\ndef over_budget(summary, budgets):\n    total_over_budget = 0\n    categories_over_budget = []\n\n    for category, budget in budgets.items():\n        if category in summary['by_category']:\n            if summary['by_category'][category] > budget:\n                total_over_budget += summary['by_category'][category]\n                categories_over_budget.append(category)\n\n    return categories_over_budget\n```",
+  "first": 0.12467598915100098,
+  "total": 6.5210490226745605,
+  "passed": 0,
+  "of_checks": 1
+ },
+ "expenses/stream": {
+  "text": "```python\n# expenses.py\n\ndef summarize(rows):\n    total = 0\n    by_category = {}\n    by_month = {}\n\n    for row in rows:\n        date = row['date']\n        category = row['category']\n        amount = row['amount']\n\n        if amount is not None:\n            total += amount\n            if category not in by_category:\n                by_category[category] = 0\n            by_category[category] += 1\n\n            if date not in by_month:\n                by_month[date] = 0\n            by_month[date] += 1\n\n    return {\n        'total': total,\n        'by_category': by_category,\n        'by_month': by_month\n    }\n\ndef over_budget(summary, budgets):\n    total_over_budget = 0\n    categories_over_budget = []\n\n    for category, budget in budgets.items():\n        if category in summary['by_category']:\n            if summary['by_category'][category] > budget:\n                total_over_budget += summary['by_category'][category]\n                categories_over_budget.append(category)\n\n    return categories_over_budget\n```",
+  "first": 0.09883689880371094,
+  "total": 7.370733022689819,
+  "left_at_enter": 18,
+  "of": 238,
+  "worst_step": 0.07758879661560059,
+  "while_typing": 4.003897190093994,
+  "passed": 0,
+  "of_checks": 1
+ },
+ "expenses/think": {
+  "text": "```python\ndef is_over_budget(summary, budgets):\n    # Filter out rows where the amount is missing or not a number\n    filtered_summary = [row for row in summary if row[1].isdigit()]\n    \n    # Calculate the total amount spent\n    total_spent = sum(row[1] for row in filtered_summary)\n    \n    # Calculate the total budget\n    total_budget = sum(budgets.values())\n    \n    # Calculate the percentage over budget\n    percentage_over_budget = (total_spent / total_budget) * 100\n    \n    # Return the categories that went over\n    return [category for category, budget in budgets.items() if budget > percentage_over_budget]\n```",
+  "first": 0.10922598838806152,
+  "total": 4.868764877319336,
+  "notes": [
+   "```python\ndef is_over_budget(summary, budgets):\n    # Filter out rows where the amount is missing or not a number\n    filtered_summary = [row for row in summary if row[1].isdigit()]\n    \n    # Calculate the total amount spent\n    total_spent = sum(row[1] for row in filtered_summary)\n    \n    # Calculate the total budget\n    total_budget = sum(budgets.values())\n    \n    # Calculate the percentage over budget\n    percentage_over_budget = (total_spent / total_budget) * "
+  ],
+  "late": 0.0,
+  "passed": 0,
+  "of_checks": 1
+ }
+}

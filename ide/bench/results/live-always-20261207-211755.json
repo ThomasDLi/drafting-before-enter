@@ -1,0 +1,267 @@
+{
+ "linux/slice": {
+  "t": "done",
+  "text": "I set the default fair-task base slice to 1.5 ms (1500000 ns) in `kernel/sched/fair.c`, both in `sysctl_sched_base_slice` and its twin `normalized_sysctl_sched_base_slice`, and changed the comment above them to say 1.5 msec. I left the migration cost and everything else as it was.",
+  "wait_ms": 1874,
+  "landed_ms": 0,
+  "usd": 0.0304,
+  "turns": 9,
+  "drafted": 1,
+  "fixed": 0,
+  "files": [
+   "kernel/sched/fair.c"
+  ],
+  "passed": 6,
+  "of": 6,
+  "failed_checks": [],
+  "looks": [
+   2,
+   0
+  ],
+  "cache": 0.9,
+  "tokens": {
+   "read": 18692,
+   "write": 2059,
+   "fresh": 20,
+   "out": 814
+  },
+  "turn_ms": [
+   1473,
+   1456,
+   2209,
+   841,
+   1939,
+   2844,
+   761,
+   763,
+   1801
+  ],
+  "diff": "--- kernel/sched/fair.c\n+++ kernel/sched/fair.c\n@@ -81,8 +81,8 @@\n  * deadline; see update_deadline().\n  *\n- * (default: 0.70 msec * (1 + ilog(ncpus)), units: nanoseconds)\n- */\n-unsigned int sysctl_sched_base_slice\t\t\t= 700000ULL;\n-static unsigned int normalized_sysctl_sched_base_slice\t= 700000ULL;\n+ * (default: 1.5 msec * (1 + ilog(ncpus)), units: nanoseconds)\n+ */\n+unsigned int sysctl_sched_base_slice\t\t\t= 1500000ULL;\n+static unsigned int normalized_sysctl_sched_base_slice\t= 1500000ULL;\n \n __read_mostly unsigned int sysctl_sched_migration_cost\t= 500000UL;"
+ },
+ "linux/vmstat": {
+  "t": "done",
+  "text": "I added a new `VMA_LIMIT_HIT` event, which shows up in `/proc/vmstat` as `vma_limit_hit` right after `oom_kill` in both `vm_event_item.h` and `vmstat.c`. It's counted at every map-count limit check that fails with ENOMEM, leaving the conditions unchanged: the one in `mm/mmap.c`, `split_vma()` and the munmap split check in `mm/vma.c`, and the one near line 3243 in `mm/vma.c`, which I didn't confirm but is probably the brk path. nommu and mremap are left alone; nothing is built or tested yet.",
+  "wait_ms": 3237,
+  "landed_ms": 0,
+  "usd": 0.1347,
+  "turns": 14,
+  "drafted": 8,
+  "fixed": 0,
+  "files": [
+   "include/linux/vm_event_item.h",
+   "mm/vmstat.c",
+   "mm/mmap.c",
+   "mm/vma.c",
+   "mm/mremap.c"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   17,
+   0
+  ],
+  "cache": 0.875,
+  "tokens": {
+   "read": 69243,
+   "write": 9865,
+   "fresh": 32,
+   "out": 3572
+  },
+  "turn_ms": [
+   1485,
+   944,
+   1303,
+   1673,
+   2760,
+   2347,
+   872,
+   4739,
+   9345,
+   2353,
+   2170,
+   888,
+   2079,
+   3225
+  ],
+  "diff": "--- include/linux/vm_event_item.h\n+++ include/linux/vm_event_item.h\n@@ -50,4 +50,5 @@\n \t\tDROP_PAGECACHE, DROP_SLAB,\n \t\tOOM_KILL,\n+\t\tVMA_LIMIT_HIT,\n #ifdef CONFIG_NUMA_BALANCING\n \t\tNUMA_PTE_UPDATES,\n--- mm/vmstat.c\n+++ mm/vmstat.c\n@@ -1368,4 +1368,5 @@\n \t[I(DROP_SLAB)]\t\t\t\t= \"drop_slab\",\n \t[I(OOM_KILL)]\t\t\t\t= \"oom_kill\",\n+\t[I(VMA_LIMIT_HIT)]\t\t\t= \"vma_limit_hit\",\n \n #ifdef CONFIG_NUMA_BALANCING\n--- mm/mmap.c\n+++ mm/mmap.c\n@@ -379,6 +379,8 @@\n \n \t/* Too many mappings? */\n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \t/*\n--- mm/vma.c\n+++ mm/vma.c\n@@ -628,6 +628,8 @@\n \t      unsigned long addr, int new_below)\n {\n-\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count())\n+\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \treturn __split_vma(vmi, vma, addr, new_below);\n@@ -1522,4 +1524,5 @@\n \t\tif (vms->end < vms->vma->vm_end &&\n \t\t    vms->vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\t\terror = -ENOMEM;\n \t\t\tgoto map_count_exceeded;\n@@ -3241,6 +3244,8 @@\n \t\treturn -ENOMEM;\n \n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \tif (security_vm_enough_memory_mm(mm, len >> PAGE_SHIFT))"
+ },
+ "react/expire": {
+  "t": "done",
+  "text": "I changed `transitionLaneExpirationMs` from 5000 to 3000 in all seven flags files: the main one, both native ones, the three test-renderer ones and `www-dynamic.js`. `www.js` takes its value from `www-dynamic.js`, so it now gets 3000 too. I left `syncLaneExpirationMs` at 250 and changed nothing else. I haven't run any tests, including the transition-tracing ones that check timings at 5000ms.",
+  "wait_ms": 2554,
+  "landed_ms": 0,
+  "usd": 0.063,
+  "turns": 10,
+  "drafted": 7,
+  "fixed": 0,
+  "files": [
+   "packages/shared/ReactFeatureFlags.js",
+   "packages/shared/forks/ReactFeatureFlags.native-fb.js",
+   "packages/shared/forks/ReactFeatureFlags.native-oss.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.www.js",
+   "packages/shared/forks/ReactFeatureFlags.www-dynamic.js"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   2,
+   0
+  ],
+  "cache": 0.86,
+  "tokens": {
+   "read": 31607,
+   "write": 5142,
+   "fresh": 22,
+   "out": 1543
+  },
+  "turn_ms": [
+   1297,
+   985,
+   1658,
+   1223,
+   1845,
+   6424,
+   1384,
+   731,
+   1330,
+   2150
+  ],
+  "diff": "--- packages/shared/ReactFeatureFlags.js\n+++ packages/shared/ReactFeatureFlags.js\n@@ -154,5 +154,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n /**\n--- packages/shared/forks/ReactFeatureFlags.native-fb.js\n+++ packages/shared/forks/ReactFeatureFlags.native-fb.js\n@@ -63,5 +63,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n export const enableYieldingBeforePassive: boolean = false;\n export const enableThrottledScheduling: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.native-oss.js\n+++ packages/shared/forks/ReactFeatureFlags.native-oss.js\n@@ -55,5 +55,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const enableYieldingBeforePassive: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.js\n@@ -40,5 +40,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const disableSchedulerTimeoutInWorkLoop: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js\n@@ -53,5 +53,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n export const enableYieldingBeforePassive = false;\n export const enableThrottledScheduling = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.www.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.www.js\n@@ -42,5 +42,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const disableSchedulerTimeoutInWorkLoop: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.www-dynamic.js\n+++ packages/shared/forks/ReactFeatureFlags.www-dynamic.js\n@@ -23,5 +23,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const enableSchedulingProfiler: boolean = __VARIANT__;"
+ },
+ "react/yield": {
+  "t": "done",
+  "text": "I changed the open source default yield interval to 8ms and left www and native-fb alone. `shouldYieldToHost` now adds to a count at both places it returns true. The new `unstable_yieldCount` and `unstable_resetYieldCount` are exported from the main and mock schedulers (mock counts in its own `shouldYieldToHost`), PostTask returns 0 and does nothing, and native throws \"Not implemented.\" Nothing has been run or tested.",
+  "wait_ms": 10173,
+  "landed_ms": 7426,
+  "usd": 0.1212,
+  "turns": 15,
+  "drafted": 1,
+  "fixed": 6,
+  "files": [
+   "packages/scheduler/src/SchedulerFeatureFlags.js",
+   "packages/scheduler/src/forks/Scheduler.js",
+   "packages/scheduler/src/forks/SchedulerPostTask.js",
+   "packages/scheduler/src/forks/SchedulerMock.js",
+   "packages/scheduler/src/forks/SchedulerNative.js"
+  ],
+  "passed": 8,
+  "of": 8,
+  "failed_checks": [],
+  "looks": [
+   7,
+   2
+  ],
+  "cache": 0.842,
+  "tokens": {
+   "read": 52565,
+   "write": 9843,
+   "fresh": 32,
+   "out": 3068
+  },
+  "turn_ms": [
+   1433,
+   1011,
+   1326,
+   1735,
+   2062,
+   1548,
+   1406,
+   1345,
+   1369,
+   2847,
+   1263,
+   4278,
+   8816,
+   5111,
+   2747
+  ],
+  "diff": "--- packages/scheduler/src/SchedulerFeatureFlags.js\n+++ packages/scheduler/src/SchedulerFeatureFlags.js\n@@ -9,5 +9,5 @@\n \n export const enableProfiling = false;\n-export const frameYieldMs = 5;\n+export const frameYieldMs = 8;\n \n export const userBlockingPriorityTimeout = 250;\n--- packages/scheduler/src/forks/Scheduler.js\n+++ packages/scheduler/src/forks/Scheduler.js\n@@ -456,8 +456,10 @@\n let frameInterval: number = frameYieldMs;\n let startTime = -1;\n+let yieldCount = 0;\n \n function shouldYieldToHost(): boolean {\n   if (!enableAlwaysYieldScheduler && enableRequestPaint && needsPaint) {\n     // Yield now.\n+    yieldCount++;\n     return true;\n   }\n@@ -469,5 +471,14 @@\n   }\n   // Yield now.\n+  yieldCount++;\n   return true;\n+}\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -600,4 +611,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n };\n \n--- packages/scheduler/src/forks/SchedulerPostTask.js\n+++ packages/scheduler/src/forks/SchedulerPostTask.js\n@@ -236,4 +236,10 @@\n export function unstable_forceFrameRate() {}\n \n+export function unstable_yieldCount(): number {\n+  return 0;\n+}\n+\n+export function unstable_resetYieldCount() {}\n+\n // Currently no profiling build\n export const unstable_Profiling = null;\n--- packages/scheduler/src/forks/SchedulerMock.js\n+++ packages/scheduler/src/forks/SchedulerMock.js\n@@ -473,7 +473,18 @@\n     // We yielded at least as many values as expected. Stop flushing.\n     didStop = true;\n+    yieldCount++;\n     return true;\n   }\n   return false;\n+}\n+\n+let yieldCount = 0;\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -685,4 +696,6 @@\n   reset,\n   setDisableYieldValue as unstable_setDisableYieldValue,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n };\n \n--- packages/scheduler/src/forks/SchedulerNative.js\n+++ packages/scheduler/src/forks/SchedulerNative.js\n@@ -100,4 +100,6 @@\n export const unstable_wrapCallback: any = throwNotImplemented;\n export const unstable_forceFrameRate: any = throwNotImplemented;\n+export const unstable_yieldCount: any = throwNotImplemented;\n+export const unstable_resetYieldCount: any = throwNotImplemented;\n export const unstable_Profiling: any = null;\n "
+ },
+ "electron/devtools": {
+  "t": "done",
+  "text": "When dev tools open in their own window with nothing saved, they now start at 1280\u00d7800, still positioned at 0,0. The only change is the saved-size default in `shell/browser/ui/inspectable_web_contents.cc`. Because you said \"nothing else\", I undid my edits to two other fallbacks there, so both still use 800\u00d7600: one fills in a missing width or height in saved settings, the other replaces a saved size under 100 pixels. Nothing has been built or tested.",
+  "wait_ms": 6664,
+  "landed_ms": 3894,
+  "usd": 0.0546,
+  "turns": 8,
+  "drafted": 3,
+  "fixed": 5,
+  "files": [
+   "shell/browser/ui/inspectable_web_contents.cc"
+  ],
+  "passed": 3,
+  "of": 3,
+  "failed_checks": [],
+  "looks": [
+   2,
+   0
+  ],
+  "cache": 0.935,
+  "tokens": {
+   "read": 35807,
+   "write": 2471,
+   "fresh": 18,
+   "out": 1749
+  },
+  "turn_ms": [
+   967,
+   1202,
+   1563,
+   2529,
+   4987,
+   3533,
+   3519,
+   2769
+  ],
+  "diff": "--- shell/browser/ui/inspectable_web_contents.cc\n+++ shell/browser/ui/inspectable_web_contents.cc\n@@ -378,5 +378,5 @@\n void InspectableWebContents::RegisterPrefs(PrefRegistrySimple* registry) {\n   registry->RegisterDictionaryPref(kDevToolsBoundsPref,\n-                                   RectToDictionary(gfx::Rect{0, 0, 800, 600}));\n+                                   RectToDictionary(gfx::Rect{0, 0, 1280, 800}));\n   registry->RegisterDoublePref(kDevToolsZoomPref, 0.);\n   registry->RegisterDictionaryPref(kDevToolsPreferences);"
+ },
+ "electron/cancel": {
+  "t": "done",
+  "text": "I changed the message box so that when you don't set which button cancels, it also picks a button labelled \"dismiss\" or \"abort\", not just \"cancel\" or \"no\". \"Close\" is left out, as you decided. It now trims spaces from a label before comparing, and the fallback when `defaultId` is 0 works the same as before. Both `cancelId` descriptions in `docs/api/dialog.md` now list all four labels. The code change is in `lib/browser/api/dialog.ts`; I haven't run or tested it.",
+  "wait_ms": 12221,
+  "landed_ms": 9489,
+  "usd": 0.1185,
+  "turns": 14,
+  "drafted": 4,
+  "fixed": 2,
+  "files": [
+   "lib/browser/api/dialog.ts",
+   "docs/api/dialog.md"
+  ],
+  "passed": 6,
+  "of": 6,
+  "failed_checks": [],
+  "looks": [
+   8,
+   0
+  ],
+  "cache": 0.9,
+  "tokens": {
+   "read": 78315,
+   "write": 8639,
+   "fresh": 32,
+   "out": 2974
+  },
+  "turn_ms": [
+   1856,
+   2437,
+   2274,
+   1374,
+   1869,
+   1739,
+   1752,
+   2241,
+   1838,
+   1380,
+   2018,
+   8549,
+   2613,
+   2731
+  ],
+  "diff": "--- lib/browser/api/dialog.ts\n+++ lib/browser/api/dialog.ts\n@@ -209,6 +209,6 @@\n     cancelId = defaultId === 0 && buttons.length > 1 ? 1 : 0;\n     for (const [i, button] of buttons.entries()) {\n-      const text = button.toLowerCase();\n-      if (text === 'cancel' || text === 'no') {\n+      const text = button.trim().toLowerCase();\n+      if (text === 'cancel' || text === 'no' || text === 'dismiss' || text === 'abort') {\n         cancelId = i;\n         break;\n--- docs/api/dialog.md\n+++ docs/api/dialog.md\n@@ -305,7 +305,7 @@\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n-    label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n-    return value.\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\",\n+    \"dismiss\" or \"abort\" as the label (ignoring case and surrounding whitespace). If no such\n+    labeled buttons exist and this option is not set, `0` will be used as the return value.\n   * `noLink` boolean (optional) - On Windows Electron will try to figure out which one of\n     the `buttons` are common buttons (like \"Cancel\" or \"Yes\"), and show the\n@@ -370,7 +370,7 @@\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n-    label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n-    return value.\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\",\n+    \"dismiss\" or \"abort\" as the label (ignoring case and surrounding whitespace). If no such\n+    labeled buttons exist and this option is not set, `0` will be used as the return value.\n   * `noLink` boolean (optional) - On Windows Electron will try to figure out which one of\n     the `buttons` are common buttons (like \"Cancel\" or \"Yes\"), and show the"
+ }
+}

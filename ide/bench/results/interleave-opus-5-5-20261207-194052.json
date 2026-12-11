@@ -1,0 +1,489 @@
+{
+ "expenses/cold": {
+  "files": {
+   "expenses.py": "\"\"\"Simple expense summarizing helpers.\"\"\"\n\nimport math\n\n\ndef _valid_amount(value):\n    if isinstance(value, bool) or not isinstance(value, (int, float)):\n        return False\n    return math.isfinite(value)\n\n\ndef summarize(rows):\n    \"\"\"Summarize expense rows.\n\n    Each row is a dict with 'date' (YYYY-MM-DD), 'category' and 'amount'.\n    Rows whose amount is missing or not a number are skipped.\n    Returns {'total': float, 'by_category': {...}, 'by_month': {...}},\n    with all values rounded to two decimals.\n    \"\"\"\n    total = 0.0\n    by_category = {}\n    by_month = {}\n    for row in rows:\n        amount = row.get(\"amount\")\n        if not _valid_amount(amount):\n            continue\n        category = row.get(\"category\")\n        month = str(row.get(\"date\", \"\"))[:7]\n        total += amount\n        by_category[category] = by_category.get(category, 0.0) + amount\n        by_month[month] = by_month.get(month, 0.0) + amount\n    return {\n        \"total\": round(total, 2),\n        \"by_category\": {k: round(v, 2) for k, v in by_category.items()},\n        \"by_month\": {k: round(v, 2) for k, v in by_month.items()},\n    }\n\n\ndef over_budget(summary, budgets):\n    \"\"\"Return categories that exceeded their budget, sorted by overage, biggest first.\n\n    A category with no budget is never over.\n    \"\"\"\n    overages = []\n    for category, spent in summary.get(\"by_category\", {}).items():\n        if category not in budgets:\n            continue\n        excess = spent - budgets[category]\n        if excess > 0:\n            overages.append((excess, category))\n    overages.sort(key=lambda item: item[0], reverse=True)\n    return [category for _, category in overages]\n"
+  },
+  "usd": 0.0279,
+  "turns": 2,
+  "wait": 9.1,
+  "typing": 60,
+  "after": [
+   6.7,
+   2.5
+  ],
+  "wrote_before": 0,
+  "passed": 10,
+  "of": 10,
+  "failed": []
+ },
+ "expenses/listen": {
+  "files": {
+   "expenses.py": "import math\n\n\ndef _amount(value):\n    if value is None or isinstance(value, bool):\n        return None\n    if isinstance(value, (int, float)):\n        num = float(value)\n    elif isinstance(value, str):\n        try:\n            num = float(value.strip())\n        except ValueError:\n            return None\n    else:\n        return None\n    if not math.isfinite(num):\n        return None\n    return num\n\n\ndef summarize(rows):\n    total = 0.0\n    by_category = {}\n    by_month = {}\n    for row in rows:\n        amount = _amount(row.get(\"amount\"))\n        if amount is None:\n            continue\n        total += amount\n        category = row.get(\"category\")\n        by_category[category] = by_category.get(category, 0.0) + amount\n        month = str(row.get(\"date\", \"\"))[:7]\n        by_month[month] = by_month.get(month, 0.0) + amount\n    return {\n        \"total\": round(total, 2),\n        \"by_category\": {k: round(v, 2) for k, v in by_category.items()},\n        \"by_month\": {k: round(v, 2) for k, v in by_month.items()},\n    }\n\n\ndef over_budget(summary, budgets):\n    overs = []\n    for category, spent in summary.get(\"by_category\", {}).items():\n        if category not in budgets:\n            continue\n        excess = spent - budgets[category]\n        if excess > 0:\n            overs.append((excess, category))\n    overs.sort(key=lambda item: item[0], reverse=True)\n    return [category for _, category in overs]\n"
+  },
+  "usd": 0.0267,
+  "turns": 8,
+  "wait": 12.9,
+  "typing": 60,
+  "after": [
+   6.5,
+   4.4
+  ],
+  "wrote_before": 0,
+  "passed": 10,
+  "of": 10,
+  "failed": []
+ },
+ "expenses/draft": {
+  "files": {
+   "expenses.py": "import math\n\n\ndef _amount(row):\n    a = row.get(\"amount\")\n    if a is None or isinstance(a, bool) or not isinstance(a, (int, float)):\n        return None\n    if isinstance(a, float) and (math.isnan(a) or math.isinf(a)):\n        return None\n    return a\n\n\ndef summarize(rows):\n    total = 0.0\n    by_category = {}\n    by_month = {}\n    for row in rows:\n        a = _amount(row)\n        if a is None:\n            continue\n        total += a\n        cat = row.get(\"category\")\n        by_category[cat] = by_category.get(cat, 0.0) + a\n        month = str(row.get(\"date\", \"\"))[:7]\n        by_month[month] = by_month.get(month, 0.0) + a\n    return {\n        \"total\": round(total, 2),\n        \"by_category\": {k: round(v, 2) for k, v in by_category.items()},\n        \"by_month\": {k: round(v, 2) for k, v in by_month.items()},\n    }\n\n\ndef over_budget(summary, budgets):\n    over = []\n    for cat, spent in summary.get(\"by_category\", {}).items():\n        if cat not in budgets:\n            continue\n        diff = spent - budgets[cat]\n        if diff > 0:\n            over.append((diff, cat))\n    over.sort(key=lambda x: -x[0])\n    return [cat for _, cat in over]\n"
+  },
+  "usd": 0.0257,
+  "turns": 8,
+  "wait": 12.2,
+  "typing": 60,
+  "after": [
+   5.8,
+   4.1
+  ],
+  "wrote_before": 0,
+  "passed": 10,
+  "of": 10,
+  "failed": []
+ },
+ "mdlite/cold": {
+  "files": {
+   "mdlite.py": "import re\n\n\ndef _escape(s):\n    return s.replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\")\n\n\ndef _inline(text):\n    codes = []\n\n    def stash(m):\n        codes.append(\"<code>\" + _escape(m.group(1)) + \"</code>\")\n        return \"\\x00%d\\x00\" % (len(codes) - 1)\n\n    text = re.sub(r\"`([^`]+)`\", stash, text)\n    text = _escape(text)\n    text = re.sub(\n        r\"\\[([^\\]]+)\\]\\(([^)\\s]+)\\)\",\n        lambda m: '<a href=\"%s\">%s</a>' % (m.group(2).replace('\"', \"&quot;\"), m.group(1)),\n        text,\n    )\n    text = re.sub(r\"\\*\\*(.+?)\\*\\*\", r\"<strong>\\1</strong>\", text)\n    text = re.sub(r\"\\*(.+?)\\*\", r\"<em>\\1</em>\", text)\n    text = re.sub(r\"\\x00(\\d+)\\x00\", lambda m: codes[int(m.group(1))], text)\n    return text\n\n\ndef to_html(text):\n    blocks = []\n    para = []\n    items = []\n\n    def flush_para():\n        if para:\n            blocks.append(\"<p>\" + _inline(\" \".join(para)) + \"</p>\")\n            para.clear()\n\n    def flush_list():\n        if items:\n            blocks.append(\"<ul>\" + \"\".join(\"<li>\" + _inline(i) + \"</li>\" for i in items) + \"</ul>\")\n            items.clear()\n\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not line:\n            flush_para()\n            flush_list()\n            continue\n        m = re.match(r\"^(#{1,3})\\s+(.*)$\", line)\n        if m:\n            flush_para()\n            flush_list()\n            n = len(m.group(1))\n            blocks.append(\"<h%d>%s</h%d>\" % (n, _inline(m.group(2).strip()), n))\n            continue\n        if line.startswith(\"- \") or line == \"-\":\n            flush_para()\n            items.append(line[1:].strip())\n            continue\n        flush_list()\n        para.append(line)\n\n    flush_para()\n    flush_list()\n    return \"\\n\".join(blocks)\n"
+  },
+  "usd": 0.0329,
+  "turns": 2,
+  "wait": 9.5,
+  "typing": 59,
+  "after": [
+   7.1,
+   2.4
+  ],
+  "wrote_before": 0,
+  "passed": 12,
+  "of": 12,
+  "failed": []
+ },
+ "mdlite/listen": {
+  "files": {
+   "mdlite.py": "import re\n\n\ndef _escape(s):\n    return s.replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\")\n\n\ndef _inline(text):\n    text = _escape(text)\n    codes = []\n\n    def stash(m):\n        codes.append(\"<code>\" + m.group(1) + \"</code>\")\n        return \"\\x00%d\\x00\" % (len(codes) - 1)\n\n    text = re.sub(r\"`([^`]+)`\", stash, text)\n\n    def link(m):\n        href = m.group(2).replace('\"', \"&quot;\")\n        return '<a href=\"%s\">%s</a>' % (href, m.group(1))\n\n    text = re.sub(r\"\\[([^\\]]+)\\]\\(([^)\\s]+)\\)\", link, text)\n    text = re.sub(r\"\\*\\*(.+?)\\*\\*\", r\"<strong>\\1</strong>\", text)\n    text = re.sub(r\"\\*(.+?)\\*\", r\"<em>\\1</em>\", text)\n    text = re.sub(r\"\\x00(\\d+)\\x00\", lambda m: codes[int(m.group(1))], text)\n    return text\n\n\ndef to_html(text):\n    blocks = []\n    para = []\n    items = []\n\n    def flush_para():\n        if para:\n            blocks.append(\"<p>\" + _inline(\" \".join(para)) + \"</p>\")\n            para.clear()\n\n    def flush_list():\n        if items:\n            blocks.append(\"<ul>\" + \"\".join(\"<li>\" + _inline(i) + \"</li>\" for i in items) + \"</ul>\")\n            items.clear()\n\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not line:\n            flush_para()\n            flush_list()\n            continue\n        h = re.match(r\"^(#{1,3})\\s+(.*)$\", line)\n        if h:\n            flush_para()\n            flush_list()\n            n = len(h.group(1))\n            blocks.append(\"<h%d>%s</h%d>\" % (n, _inline(h.group(2).strip()), n))\n            continue\n        li = re.match(r\"^-\\s+(.*)$\", line)\n        if li:\n            flush_para()\n            items.append(li.group(1))\n            continue\n        flush_list()\n        para.append(line)\n    flush_para()\n    flush_list()\n    return \"\\n\".join(blocks)\n"
+  },
+  "usd": 0.0339,
+  "turns": 7,
+  "wait": 11.3,
+  "typing": 59,
+  "after": [
+   8.6,
+   2.8
+  ],
+  "wrote_before": 0,
+  "passed": 12,
+  "of": 12,
+  "failed": []
+ },
+ "mdlite/draft": {
+  "files": {
+   "mdlite.py": "import re\n\n\ndef _escape(s):\n    return s.replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\")\n\n\ndef _inline(text):\n    codes = []\n\n    def keep_code(m):\n        codes.append(\"<code>\" + _escape(m.group(1)) + \"</code>\")\n        return \"\\x00%d\\x00\" % (len(codes) - 1)\n\n    text = re.sub(r\"`([^`]+)`\", keep_code, text)\n    text = _escape(text)\n    text = re.sub(\n        r\"\\[([^\\]]+)\\]\\(([^)\\s]+)\\)\",\n        lambda m: '<a href=\"%s\">%s</a>' % (m.group(2).replace('\"', \"&quot;\"), m.group(1)),\n        text,\n    )\n    text = re.sub(r\"\\*\\*(.+?)\\*\\*\", r\"<strong>\\1</strong>\", text)\n    text = re.sub(r\"\\*(.+?)\\*\", r\"<em>\\1</em>\", text)\n    return re.sub(r\"\\x00(\\d+)\\x00\", lambda m: codes[int(m.group(1))], text)\n\n\ndef to_html(text):\n    blocks = []\n    para = []\n    items = []\n\n    def flush():\n        if para:\n            blocks.append(\"<p>\" + _inline(\" \".join(para)) + \"</p>\")\n            para.clear()\n        if items:\n            blocks.append(\"<ul>\" + \"\".join(\"<li>\" + _inline(i) + \"</li>\" for i in items) + \"</ul>\")\n            items.clear()\n\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not line:\n            flush()\n            continue\n        h = re.match(r\"^(#{1,3})\\s+(.*)$\", line)\n        if h:\n            flush()\n            n = len(h.group(1))\n            blocks.append(\"<h%d>%s</h%d>\" % (n, _inline(h.group(2).strip()), n))\n            continue\n        li = re.match(r\"^-\\s+(.*)$\", line)\n        if li:\n            if para:\n                flush()\n            items.append(li.group(1))\n            continue\n        if items:\n            flush()\n        para.append(line)\n    flush()\n    return \"\\n\".join(blocks)\n"
+  },
+  "usd": 0.0331,
+  "turns": 7,
+  "wait": 10.1,
+  "typing": 59,
+  "after": [
+   8.2,
+   1.9
+  ],
+  "wrote_before": 0,
+  "passed": 12,
+  "of": 12,
+  "failed": []
+ },
+ "shortener/cold": {
+  "files": {
+   "shortener.py": "import hashlib\nimport string\n\n_ALPHABET = string.ascii_letters + string.digits\n_CODE_LEN = 6\n\n\nclass Shortener:\n    def __init__(self):\n        self._url_to_code = {}\n        self._code_to_url = {}\n        self._clicks = {}\n\n    def _make_code(self, url, salt):\n        digest = hashlib.sha256(f\"{salt}:{url}\".encode(\"utf-8\")).digest()\n        n = int.from_bytes(digest, \"big\")\n        chars = []\n        for _ in range(_CODE_LEN):\n            n, r = divmod(n, len(_ALPHABET))\n            chars.append(_ALPHABET[r])\n        return \"\".join(chars)\n\n    def shorten(self, url):\n        if not isinstance(url, str) or not (\n            url.startswith(\"http://\") or url.startswith(\"https://\")\n        ):\n            raise ValueError(\"url must start with http:// or https://\")\n        if url in self._url_to_code:\n            return self._url_to_code[url]\n        salt = 0\n        code = self._make_code(url, salt)\n        while code in self._code_to_url:\n            salt += 1\n            code = self._make_code(url, salt)\n        self._url_to_code[url] = code\n        self._code_to_url[code] = url\n        self._clicks[code] = 0\n        return code\n\n    def resolve(self, code):\n        url = self._code_to_url.get(code)\n        if url is None:\n            return None\n        self._clicks[code] += 1\n        return url\n\n    def clicks(self, code):\n        return self._clicks.get(code, 0)\n\n    def top(self, n):\n        if n <= 0:\n            return []\n        items = sorted(self._clicks.items(), key=lambda kv: (-kv[1], kv[0]))\n        return items[:n]\n"
+  },
+  "usd": 0.027,
+  "turns": 2,
+  "wait": 8.8,
+  "typing": 68,
+  "after": [
+   6.4,
+   2.4
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "shortener/listen": {
+  "files": {
+   "shortener.py": "import secrets\nimport string\n\n_ALPHABET = string.ascii_letters + string.digits\n\n\nclass Shortener:\n    def __init__(self):\n        self._url_to_code = {}\n        self._code_to_url = {}\n        self._clicks = {}\n\n    def shorten(self, url):\n        if not isinstance(url, str) or not (\n            url.startswith(\"http://\") or url.startswith(\"https://\")\n        ):\n            raise ValueError(\"url must start with http:// or https://\")\n        if url in self._url_to_code:\n            return self._url_to_code[url]\n        while True:\n            code = \"\".join(secrets.choice(_ALPHABET) for _ in range(6))\n            if code not in self._code_to_url:\n                break\n        self._url_to_code[url] = code\n        self._code_to_url[code] = url\n        self._clicks[code] = 0\n        return code\n\n    def resolve(self, code):\n        url = self._code_to_url.get(code)\n        if url is None:\n            return None\n        self._clicks[code] += 1\n        return url\n\n    def clicks(self, code):\n        return self._clicks.get(code, 0)\n\n    def top(self, n):\n        if n <= 0:\n            return []\n        ranked = sorted(self._clicks.items(), key=lambda kv: kv[1], reverse=True)\n        return ranked[:n]\n"
+  },
+  "usd": 0.0236,
+  "turns": 8,
+  "wait": 9.6,
+  "typing": 68,
+  "after": [
+   6.3,
+   3.4
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "shortener/draft": {
+  "files": {
+   "shortener.py": "import secrets\nimport string\n\n_ALPHABET = string.ascii_letters + string.digits\n\n\nclass Shortener:\n    def __init__(self):\n        self._url_to_code = {}\n        self._code_to_url = {}\n        self._clicks = {}\n\n    def shorten(self, url):\n        if not isinstance(url, str) or not url.startswith((\"http://\", \"https://\")):\n            raise ValueError(\"url must start with http:// or https://\")\n        if url in self._url_to_code:\n            return self._url_to_code[url]\n        while True:\n            code = \"\".join(secrets.choice(_ALPHABET) for _ in range(6))\n            if code not in self._code_to_url:\n                break\n        self._url_to_code[url] = code\n        self._code_to_url[code] = url\n        self._clicks[code] = 0\n        return code\n\n    def resolve(self, code):\n        url = self._code_to_url.get(code)\n        if url is None:\n            return None\n        self._clicks[code] += 1\n        return url\n\n    def clicks(self, code):\n        return self._clicks.get(code, 0)\n\n    def top(self, n):\n        if n <= 0:\n            return []\n        ranked = sorted(self._clicks.items(), key=lambda kv: -kv[1])\n        return ranked[:n]\n"
+  },
+  "usd": 0.0224,
+  "turns": 8,
+  "wait": 8.7,
+  "typing": 68,
+  "after": [
+   5.5,
+   3.1
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "streaks/cold": {
+  "files": {
+   "streaks.py": "from datetime import date, timedelta\n\n\ndef _d(s):\n    return date.fromisoformat(s)\n\n\nclass Habits:\n    def __init__(self):\n        self._h = {}\n\n    def add(self, name):\n        if name not in self._h:\n            self._h[name] = set()\n\n    def _get(self, name):\n        if name not in self._h:\n            raise KeyError(name)\n        return self._h[name]\n\n    def tick(self, name, day):\n        self._get(name).add(_d(day))\n\n    def streak(self, name, today):\n        days = self._get(name)\n        cur = _d(today)\n        if cur not in days:\n            cur -= timedelta(days=1)\n            if cur not in days:\n                return 0\n        n = 0\n        while cur in days:\n            n += 1\n            cur -= timedelta(days=1)\n        return n\n\n    def longest(self, name):\n        days = self._get(name)\n        best = 0\n        for d in days:\n            if d - timedelta(days=1) in days:\n                continue\n            n = 0\n            cur = d\n            while cur in days:\n                n += 1\n                cur += timedelta(days=1)\n            best = max(best, n)\n        return best\n\n    def names(self):\n        return sorted(self._h)\n"
+  },
+  "usd": 0.0192,
+  "turns": 2,
+  "wait": 5.1,
+  "typing": 70,
+  "after": [
+   3.8,
+   1.3
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "streaks/listen": {
+  "files": {
+   "streaks.py": "from datetime import date, timedelta\n\n\ndef _d(s):\n    return date.fromisoformat(s)\n\n\nclass Habits:\n    def __init__(self):\n        self._h = {}\n\n    def add(self, name):\n        if name not in self._h:\n            self._h[name] = set()\n\n    def _get(self, name):\n        if name not in self._h:\n            raise KeyError(name)\n        return self._h[name]\n\n    def tick(self, name, day):\n        self._get(name).add(_d(day))\n\n    def streak(self, name, today):\n        days = self._get(name)\n        cur = _d(today)\n        if cur not in days:\n            cur -= timedelta(days=1)\n        n = 0\n        while cur in days:\n            n += 1\n            cur -= timedelta(days=1)\n        return n\n\n    def longest(self, name):\n        days = self._get(name)\n        best = 0\n        for d in days:\n            if d - timedelta(days=1) not in days:\n                n = 0\n                c = d\n                while c in days:\n                    n += 1\n                    c += timedelta(days=1)\n                best = max(best, n)\n        return best\n\n    def names(self):\n        return sorted(self._h)\n"
+  },
+  "usd": 0.0183,
+  "turns": 8,
+  "wait": 8.7,
+  "typing": 70,
+  "after": [
+   5.5,
+   3.2
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "streaks/draft": {
+  "files": {
+   "streaks.py": "from datetime import date, timedelta\n\n\nclass Habits:\n    def __init__(self):\n        self._habits = {}\n\n    def add(self, name):\n        if name not in self._habits:\n            self._habits[name] = set()\n\n    def _get(self, name):\n        if name not in self._habits:\n            raise KeyError(name)\n        return self._habits[name]\n\n    def tick(self, name, day):\n        self._get(name).add(date.fromisoformat(day))\n\n    def streak(self, name, today):\n        days = self._get(name)\n        d = date.fromisoformat(today)\n        if d not in days:\n            d -= timedelta(days=1)\n        count = 0\n        while d in days:\n            count += 1\n            d -= timedelta(days=1)\n        return count\n\n    def longest(self, name):\n        days = self._get(name)\n        best = 0\n        for d in days:\n            if d - timedelta(days=1) in days:\n                continue\n            n = 0\n            while d in days:\n                n += 1\n                d += timedelta(days=1)\n            best = max(best, n)\n        return best\n\n    def names(self):\n        return sorted(self._habits)\n"
+  },
+  "usd": 0.023,
+  "turns": 8,
+  "wait": 7.4,
+  "typing": 70,
+  "after": [
+   4.0,
+   3.4
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "ledger/cold": {
+  "files": {
+   "ledger.py": "\"\"\"Tiny ledger. Amounts are integer cents, never floats.\"\"\"\n\n\ndef _check_int(amount):\n    if isinstance(amount, bool) or not isinstance(amount, int):\n        raise ValueError(\"amount must be an integer number of cents\")\n\n\nclass Ledger:\n    def __init__(self):\n        # list of (date, account, amount) in posting order\n        self._postings = []\n\n    def post(self, date, account, amount):\n        _check_int(amount)\n        self._postings.append((date, account, amount))\n\n    def balance(self, account, date=None):\n        return sum(\n            amt\n            for d, acc, amt in self._postings\n            if acc == account and (date is None or d <= date)\n        )\n\n    def _running_ok(self, postings, account):\n        rows = [(d, amt) for d, acc, amt in postings if acc == account]\n        rows.sort(key=lambda r: r[0])  # stable: same-day keeps posting order\n        running = 0\n        for _, amt in rows:\n            running += amt\n            if running < 0:\n                return False\n        return True\n\n    def transfer(self, from_account, to_account, amount, date):\n        _check_int(amount)\n        if amount <= 0:\n            raise ValueError(\"transfer amount must be positive\")\n        new = [(date, from_account, -amount), (date, to_account, amount)]\n        candidate = self._postings + new\n        if not self._running_ok(candidate, from_account):\n            raise ValueError(\"insufficient funds in %r\" % from_account)\n        self._postings = candidate\n\n    def statement(self, account):\n        rows = [(d, amt) for d, acc, amt in self._postings if acc == account]\n        rows.sort(key=lambda r: r[0])\n        out = []\n        running = 0\n        for d, amt in rows:\n            running += amt\n            out.append((d, amt, running))\n        return out\n\n    def accounts(self):\n        return sorted({acc for _, acc, _ in self._postings})\n"
+  },
+  "usd": 0.0361,
+  "turns": 2,
+  "wait": 11.1,
+  "typing": 149,
+  "after": [
+   8.8,
+   2.2
+  ],
+  "wrote_before": 0,
+  "passed": 12,
+  "of": 12,
+  "failed": []
+ },
+ "ledger/listen": {
+  "files": {
+   "ledger.py": "\"\"\"Tiny ledger. Amounts are integer cents, never floats.\"\"\"\n\n\ndef _check_amount(amount):\n    if isinstance(amount, bool) or not isinstance(amount, int):\n        raise ValueError(\"amount must be an integer number of cents\")\n\n\nclass Ledger:\n    def __init__(self):\n        self._postings = []  # (date, account, amount) in posting order\n\n    def post(self, date, account, amount):\n        _check_amount(amount)\n        self._postings.append((date, account, amount))\n\n    def balance(self, account, date=None):\n        return sum(\n            amt\n            for d, acc, amt in self._postings\n            if acc == account and (date is None or d <= date)\n        )\n\n    def transfer(self, from_account, to_account, amount, date):\n        _check_amount(amount)\n        if amount <= 0:\n            raise ValueError(\"transfer amount must be positive\")\n        if self.balance(from_account) - amount < 0:\n            raise ValueError(\"insufficient funds\")\n        # Validated up front, so both postings are recorded or neither is.\n        self._postings.append((date, from_account, -amount))\n        self._postings.append((date, to_account, amount))\n\n    def statement(self, account):\n        entries = [(d, amt) for d, acc, amt in self._postings if acc == account]\n        entries.sort(key=lambda e: e[0])  # stable: keeps posting order within a day\n        result = []\n        running = 0\n        for d, amt in entries:\n            running += amt\n            result.append((d, amt, running))\n        return result\n\n    def accounts(self):\n        return sorted({acc for _, acc, _ in self._postings})\n"
+  },
+  "usd": 0.0396,
+  "turns": 15,
+  "wait": 10.7,
+  "typing": 149,
+  "after": [
+   7.2,
+   3.5
+  ],
+  "wrote_before": 0,
+  "passed": 12,
+  "of": 12,
+  "failed": []
+ },
+ "ledger/draft": {
+  "files": {
+   "ledger.py": "class Ledger:\n    \"\"\"Tiny ledger. Amounts are integer cents. Dates are 'YYYY-MM-DD' strings.\"\"\"\n\n    def __init__(self):\n        self._postings = []  # (date, account, amount) in posting order\n\n    @staticmethod\n    def _check_amount(amount):\n        if isinstance(amount, bool) or not isinstance(amount, int):\n            raise ValueError(\"amount must be integer cents\")\n\n    def post(self, date, account, amount):\n        self._check_amount(amount)\n        self._postings.append((date, account, amount))\n\n    def balance(self, account, date=None):\n        return sum(a for d, acc, a in self._postings\n                   if acc == account and (date is None or d <= date))\n\n    def transfer(self, from_account, to_account, amount, date):\n        self._check_amount(amount)\n        if amount <= 0:\n            raise ValueError(\"transfer amount must be positive\")\n        if self.balance(from_account) - amount < 0:\n            raise ValueError(\"insufficient funds\")\n        self._postings.append((date, from_account, -amount))\n        self._postings.append((date, to_account, amount))\n\n    def statement(self, account):\n        rows = sorted((p for p in self._postings if p[1] == account),\n                      key=lambda p: p[0])  # stable: same-day keeps post order\n        out, running = [], 0\n        for d, _, a in rows:\n            running += a\n            out.append((d, a, running))\n        return out\n\n    def accounts(self):\n        return sorted({acc for _, acc, _ in self._postings})\n"
+  },
+  "usd": 0.0384,
+  "turns": 15,
+  "wait": 8.1,
+  "typing": 149,
+  "after": [
+   5.6,
+   2.6
+  ],
+  "wrote_before": 0,
+  "passed": 12,
+  "of": 12,
+  "failed": []
+ },
+ "board/cold": {
+  "files": {},
+  "usd": 0.0424,
+  "turns": 1,
+  "wait": 17.1,
+  "typing": 145,
+  "after": [
+   17.1
+  ],
+  "wrote_before": 0,
+  "passed": 0,
+  "of": 19,
+  "failed": [
+   "all five files in their folders",
+   "createBoard has three empty columns",
+   "addCard returns id and trimmed title",
+   "addCard puts it in the column",
+   "empty title throws",
+   "moveCard moves",
+   "moveCard unknown id is false",
+   "removeCard",
+   "counts",
+   "ids unique after a removal",
+   "css variables on root",
+   "accent is amber, not teal",
+   "grid and 700px stacking",
+   "rounded cards",
+   "html links the stylesheet",
+   "store.js loads before app.js",
+   "column and control ids",
+   "saved to localStorage under board",
+   "readme says open index.html"
+  ]
+ },
+ "board/listen": {
+  "files": {
+   "js/store.js": "// Kanban data logic. Works in the browser and in Node.\nvar COLUMNS = ['todo', 'doing', 'done'];\n\nfunction createBoard() {\n  return { todo: [], doing: [], done: [], nextId: 1 };\n}\n\nfunction addCard(board, column, title) {\n  if (COLUMNS.indexOf(column) === -1) throw new Error('Unknown column: ' + column);\n  var t = String(title == null ? '' : title).trim();\n  if (!t) throw new Error('Title must not be empty');\n  if (typeof board.nextId !== 'number') board.nextId = 1;\n  var card = { id: board.nextId++, title: t };\n  board[column].push(card);\n  return card;\n}\n\nfunction findCard(board, id) {\n  for (var i = 0; i < COLUMNS.length; i++) {\n    var list = board[COLUMNS[i]];\n    for (var j = 0; j < list.length; j++) {\n      if (list[j].id === id) return { column: COLUMNS[i], index: j };\n    }\n  }\n  return null;\n}\n\nfunction moveCard(board, id, target) {\n  if (COLUMNS.indexOf(target) === -1) return false;\n  var pos = findCard(board, id);\n  if (!pos) return false;\n  var card = board[pos.column].splice(pos.index, 1)[0];\n  board[target].push(card);\n  return true;\n}\n\nfunction removeCard(board, id) {\n  var pos = findCard(board, id);\n  if (!pos) return false;\n  board[pos.column].splice(pos.index, 1);\n  return true;\n}\n\nfunction counts(board) {\n  return { todo: board.todo.length, doing: board.doing.length, done: board.done.length };\n}\n\nif (typeof module !== 'undefined' && module.exports) {\n  module.exports = { createBoard: createBoard, addCard: addCard, moveCard: moveCard, removeCard: removeCard, counts: counts };\n}\n",
+   "js/app.js": "(function () {\n  var KEY = 'board';\n  var COLS = ['todo', 'doing', 'done'];\n  var board;\n\n  function load() {\n    try {\n      var b = JSON.parse(localStorage.getItem(KEY));\n      if (b && Array.isArray(b.todo) && Array.isArray(b.doing) && Array.isArray(b.done)) {\n        if (typeof b.nextId !== 'number') {\n          var max = 0;\n          COLS.forEach(function (c) { b[c].forEach(function (x) { if (x.id > max) max = x.id; }); });\n          b.nextId = max + 1;\n        }\n        return b;\n      }\n    } catch (e) {}\n    return createBoard();\n  }\n\n  function save() {\n    localStorage.setItem(KEY, JSON.stringify(board));\n  }\n\n  function btn(label, onClick) {\n    var b = document.createElement('button');\n    b.textContent = label;\n    b.addEventListener('click', onClick);\n    return b;\n  }\n\n  function render() {\n    var c = counts(board);\n    COLS.forEach(function (col, ci) {\n      var el = document.getElementById('col-' + col);\n      var list = el.querySelector('.cards');\n      el.querySelector('.count').textContent = c[col];\n      list.innerHTML = '';\n      board[col].forEach(function (card) {\n        var li = document.createElement('li');\n        li.className = 'card';\n        var span = document.createElement('span');\n        span.textContent = card.title;\n        li.appendChild(span);\n        var actions = document.createElement('div');\n        actions.className = 'actions';\n        if (ci > 0) actions.appendChild(btn('\u2190', function () { moveCard(board, card.id, COLS[ci - 1]); update(); }));\n        if (ci < COLS.length - 1) actions.appendChild(btn('\u2192', function () { moveCard(board, card.id, COLS[ci + 1]); update(); }));\n        actions.appendChild(btn('\u2715', function () { removeCard(board, card.id); update(); }));\n        li.appendChild(actions);\n        list.appendChild(li);\n      });\n    });\n  }\n\n  function update() { save(); render(); }\n\n  function add() {\n    var input = document.getElementById('new-card');\n    try {\n      addCard(board, 'todo', input.value);\n      input.value = '';\n      update();\n    } catch (e) {\n      input.focus();\n    }\n  }\n\n  document.addEventListener('DOMContentLoaded', function () {\n    board = load();\n    document.getElementById('add').addEventListener('click', add);\n    document.getElementById('new-card').addEventListener('keydown', function (e) {\n      if (e.key === 'Enter') add();\n    });\n    render();\n  });\n})();\n",
+   "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kanban</title>\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n</head>\n<body>\n  <h1>Kanban</h1>\n  <div class=\"new\">\n    <input id=\"new-card\" type=\"text\" placeholder=\"New card title\">\n    <button id=\"add\">Add</button>\n  </div>\n  <main class=\"board\">\n    <section id=\"col-todo\" class=\"column\"><h2>To do <span class=\"count\">0</span></h2><ul class=\"cards\"></ul></section>\n    <section id=\"col-doing\" class=\"column\"><h2>Doing <span class=\"count\">0</span></h2><ul class=\"cards\"></ul></section>\n    <section id=\"col-done\" class=\"column\"><h2>Done <span class=\"count\">0</span></h2><ul class=\"cards\"></ul></section>\n  </main>\n  <script src=\"js/store.js\"></script>\n  <script src=\"js/app.js\"></script>\n</body>\n</html>\n",
+   "css/style.css": ":root {\n  --bg: #1a1d23;\n  --fg: #d8dbe0;\n  --accent: #f59e0b;\n}\n\n* { box-sizing: border-box; }\n\nbody {\n  margin: 0;\n  padding: 2rem;\n  background: var(--bg);\n  color: var(--fg);\n  font-family: system-ui, sans-serif;\n}\n\nh1 { color: var(--accent); font-weight: 500; }\n\n.new { display: flex; gap: .5rem; margin-bottom: 1.5rem; }\n\ninput, button {\n  font: inherit;\n  color: var(--fg);\n  background: rgba(255, 255, 255, .06);\n  border: 1px solid rgba(255, 255, 255, .15);\n  border-radius: 6px;\n  padding: .4rem .7rem;\n}\n\ninput { flex: 1; }\ninput:focus { outline: 2px solid var(--accent); }\nbutton { cursor: pointer; }\nbutton:hover { border-color: var(--accent); color: var(--accent); }\n\n.board {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 1rem;\n}\n\n.column {\n  background: rgba(255, 255, 255, .03);\n  border-radius: 10px;\n  padding: 1rem;\n}\n\n.column h2 { font-size: 1rem; margin-top: 0; }\n.count { color: var(--accent); }\n\n.cards { list-style: none; padding: 0; margin: 0; }\n\n.card {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: .5rem;\n  background: rgba(255, 255, 255, .07);\n  border-radius: 8px;\n  padding: .6rem .8rem;\n  margin-bottom: .5rem;\n}\n\n.actions { display: flex; gap: .25rem; }\n.actions button { padding: .1rem .45rem; }\n\n@media (max-width: 699px) {\n  .board { grid-template-columns: 1fr; }\n}\n",
+   "README.md": "# Kanban\n\nA small kanban board. No build step: just open `index.html` in a browser.\n\n## Files\n\n- `index.html` \u2013 the page\n- `css/style.css` \u2013 styles\n- `js/store.js` \u2013 board data logic (also usable from Node)\n- `js/app.js` \u2013 DOM handling and localStorage saving\n"
+  },
+  "usd": 0.0963,
+  "turns": 15,
+  "wait": 25.9,
+  "typing": 145,
+  "after": [
+   22.7,
+   3.2
+  ],
+  "wrote_before": 0,
+  "passed": 18,
+  "of": 19,
+  "failed": [
+   "createBoard has three empty columns"
+  ]
+ },
+ "board/draft": {
+  "files": {
+   "js/store.js": "var COLUMNS = ['todo', 'doing', 'done'];\n\nfunction createBoard() {\n  return { todo: [], doing: [], done: [], nextId: 1 };\n}\n\nfunction checkColumn(column) {\n  if (COLUMNS.indexOf(column) === -1) throw new Error('Unknown column: ' + column);\n}\n\nfunction addCard(board, column, title) {\n  checkColumn(column);\n  var t = String(title == null ? '' : title).trim();\n  if (!t) throw new Error('Title must not be empty');\n  if (typeof board.nextId !== 'number') {\n    var max = 0;\n    COLUMNS.forEach(function (c) {\n      board[c].forEach(function (card) { if (card.id > max) max = card.id; });\n    });\n    board.nextId = max + 1;\n  }\n  var card = { id: board.nextId++, title: t };\n  board[column].push(card);\n  return card;\n}\n\nfunction findCard(board, id) {\n  for (var i = 0; i < COLUMNS.length; i++) {\n    var list = board[COLUMNS[i]];\n    for (var j = 0; j < list.length; j++) {\n      if (list[j].id === id) return { column: COLUMNS[i], index: j };\n    }\n  }\n  return null;\n}\n\nfunction moveCard(board, id, target) {\n  checkColumn(target);\n  var found = findCard(board, id);\n  if (!found) return false;\n  var card = board[found.column].splice(found.index, 1)[0];\n  board[target].push(card);\n  return true;\n}\n\nfunction removeCard(board, id) {\n  var found = findCard(board, id);\n  if (!found) return false;\n  board[found.column].splice(found.index, 1);\n  return true;\n}\n\nfunction counts(board) {\n  var result = {};\n  COLUMNS.forEach(function (c) { result[c] = board[c].length; });\n  return result;\n}\n\nif (typeof module !== 'undefined' && module.exports) {\n  module.exports = { createBoard: createBoard, addCard: addCard, moveCard: moveCard, removeCard: removeCard, counts: counts };\n}\n",
+   "js/app.js": "(function () {\n  var KEY = 'board';\n  var COLS = ['todo', 'doing', 'done'];\n  var board;\n\n  try { board = JSON.parse(localStorage.getItem(KEY)); } catch (e) { board = null; }\n  if (!board || !Array.isArray(board.todo) || !Array.isArray(board.doing) || !Array.isArray(board.done)) {\n    board = createBoard();\n  }\n\n  function save() { localStorage.setItem(KEY, JSON.stringify(board)); }\n\n  function render() {\n    var n = counts(board);\n    COLS.forEach(function (col) {\n      var el = document.getElementById('col-' + col);\n      var list = el.querySelector('.cards');\n      el.querySelector('.count').textContent = n[col];\n      list.innerHTML = '';\n      board[col].forEach(function (card) {\n        var li = document.createElement('li');\n        li.className = 'card';\n        var span = document.createElement('span');\n        span.textContent = card.title;\n        li.appendChild(span);\n        var actions = document.createElement('div');\n        actions.className = 'actions';\n        COLS.forEach(function (target) {\n          if (target === col) return;\n          var b = document.createElement('button');\n          b.textContent = '\u2192 ' + target;\n          b.onclick = function () { moveCard(board, card.id, target); save(); render(); };\n          actions.appendChild(b);\n        });\n        var del = document.createElement('button');\n        del.textContent = '\u2715';\n        del.onclick = function () { removeCard(board, card.id); save(); render(); };\n        actions.appendChild(del);\n        li.appendChild(actions);\n        list.appendChild(li);\n      });\n    });\n  }\n\n  var input = document.getElementById('new-card');\n  function add() {\n    try {\n      addCard(board, 'todo', input.value);\n      input.value = '';\n      save();\n      render();\n    } catch (e) { input.focus(); }\n  }\n  document.getElementById('add').addEventListener('click', add);\n  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });\n\n  render();\n})();\n",
+   "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Kanban</title>\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n</head>\n<body>\n  <h1>Kanban</h1>\n  <div class=\"new\">\n    <input id=\"new-card\" type=\"text\" placeholder=\"New card title\">\n    <button id=\"add\">Add</button>\n  </div>\n  <main class=\"board\">\n    <section id=\"col-todo\" class=\"column\"><h2>Todo <span class=\"count\">0</span></h2><ul class=\"cards\"></ul></section>\n    <section id=\"col-doing\" class=\"column\"><h2>Doing <span class=\"count\">0</span></h2><ul class=\"cards\"></ul></section>\n    <section id=\"col-done\" class=\"column\"><h2>Done <span class=\"count\">0</span></h2><ul class=\"cards\"></ul></section>\n  </main>\n  <script src=\"js/store.js\"></script>\n  <script src=\"js/app.js\"></script>\n</body>\n</html>\n",
+   "css/style.css": ":root {\n  --bg: #1a1d21;\n  --fg: #e6e6e6;\n  --accent: #f59e0b;\n}\n* { box-sizing: border-box; }\nbody { margin: 0; padding: 1.5rem; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; }\nh1 { color: var(--accent); font-weight: 500; }\n.new { display: flex; gap: .5rem; margin-bottom: 1rem; }\ninput, button { font: inherit; color: var(--fg); background: #25292e; border: 1px solid #3a3f45; border-radius: 6px; padding: .4rem .6rem; }\nbutton { cursor: pointer; }\nbutton:hover, input:focus { border-color: var(--accent); outline: none; }\n#add { background: var(--accent); color: var(--bg); border-color: var(--accent); }\n.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }\n.column { background: #21252a; border-radius: 10px; padding: 1rem; }\n.column h2 { margin: 0 0 .75rem; font-size: 1rem; }\n.count { color: var(--accent); }\n.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }\n.card { background: #2a2f35; border-radius: 8px; padding: .6rem; border-left: 3px solid var(--accent); }\n.actions { display: flex; gap: .3rem; margin-top: .4rem; flex-wrap: wrap; }\n.actions button { font-size: .75rem; padding: .15rem .4rem; }\n@media (max-width: 699px) {\n  .board { grid-template-columns: 1fr; }\n}\n",
+   "README.md": "# Kanban\n\nA small kanban board with no build step. Just open `index.html` in a browser.\n\nFiles:\n\n- `index.html` \u2013 the page\n- `css/style.css` \u2013 styles\n- `js/store.js` \u2013 board data functions (also works in Node via `module.exports`)\n- `js/app.js` \u2013 DOM code; saves the board to localStorage under the key `board`\n"
+  },
+  "usd": 0.0967,
+  "turns": 15,
+  "wait": 25.6,
+  "typing": 145,
+  "after": [
+   22.1,
+   3.4
+  ],
+  "wrote_before": 0,
+  "passed": 18,
+  "of": 19,
+  "failed": [
+   "createBoard has three empty columns"
+  ]
+ },
+ "notes/cold": {
+  "files": {
+   "notes/__init__.py": "\"\"\"A little notes tool.\"\"\"\n\nfrom .store import Store\nfrom .render import line, table\n\n__all__ = [\"Store\", \"line\", \"table\"]\n",
+   "notes/store.py": "\"\"\"Saving and loading notes to a JSON file.\"\"\"\n\nimport json\nimport os\nfrom datetime import datetime, timezone\n\n\nclass Store:\n    def __init__(self, path):\n        self.path = path\n        self._next_id = 1\n        self._notes = []\n        self._load()\n\n    def _load(self):\n        if not os.path.exists(self.path):\n            return\n        with open(self.path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n        self._notes = data.get(\"notes\", [])\n        self._next_id = data.get(\"next_id\", 1)\n\n    def _save(self):\n        directory = os.path.dirname(self.path)\n        if directory:\n            os.makedirs(directory, exist_ok=True)\n        tmp = self.path + \".tmp\"\n        with open(tmp, \"w\", encoding=\"utf-8\") as f:\n            json.dump({\"next_id\": self._next_id, \"notes\": self._notes}, f, indent=2)\n        os.replace(tmp, self.path)\n\n    def add(self, title, body, tags=None):\n        note = {\n            \"id\": self._next_id,\n            \"title\": title,\n            \"body\": body,\n            \"tags\": list(tags) if tags else [],\n            \"created\": datetime.now(timezone.utc).isoformat(),\n        }\n        self._next_id += 1\n        self._notes.append(note)\n        self._save()\n        return dict(note)\n\n    def all(self):\n        return [dict(n) for n in self._notes]\n\n    def get(self, id):\n        for n in self._notes:\n            if n[\"id\"] == id:\n                return dict(n)\n        return None\n\n    def delete(self, id):\n        for i, n in enumerate(self._notes):\n            if n[\"id\"] == id:\n                del self._notes[i]\n                self._save()\n                return True\n        return False\n\n    def search(self, word):\n        w = word.lower()\n        return [\n            dict(n)\n            for n in self._notes\n            if w in n[\"title\"].lower() or w in n[\"body\"].lower()\n        ]\n",
+   "notes/render.py": "\"\"\"How notes look.\"\"\"\n\n\ndef line(note):\n    text = f\"{note['id']:>3}  {note['title']}\"\n    tags = note.get(\"tags\") or []\n    if tags:\n        text += \" \" + \" \".join(\"#\" + t for t in tags)\n    return text\n\n\ndef table(notes):\n    notes = list(notes)\n    if not notes:\n        return \"no notes yet\"\n    return \"\\n\".join(line(n) for n in notes)\n",
+   "notes/cli.py": "\"\"\"Command line interface for notes.\"\"\"\n\nimport sys\n\nfrom .store import Store\nfrom .render import table\n\nUSAGE = \"usage: notes add TITLE BODY | notes list | notes rm ID\"\n\n\ndef main(argv, store_path):\n    store = Store(store_path)\n    if not argv:\n        print(USAGE)\n        return 1\n    cmd, args = argv[0], argv[1:]\n    if cmd == \"add\" and len(args) >= 2:\n        note = store.add(args[0], args[1])\n        print(f\"added {note['id']}\")\n        return 0\n    if cmd == \"list\":\n        print(table(store.all()))\n        return 0\n    if cmd == \"rm\" and len(args) == 1:\n        try:\n            note_id = int(args[0])\n        except ValueError:\n            print(\"not found\")\n            return 1\n        if store.delete(note_id):\n            print(\"removed\")\n            return 0\n        print(\"not found\")\n        return 1\n    print(USAGE)\n    return 1\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv[1:], \"notes.json\"))\n",
+   "README.md": "# notes\n\nA little notes tool in Python.\n\n## Usage\n\n```\n$ python -m notes.cli add \"Groceries\" \"milk, eggs\"\nadded 1\n$ python -m notes.cli add \"Ideas\" \"write a notes tool\"\nadded 2\n$ python -m notes.cli list\n  1  Groceries\n  2  Ideas\n$ python -m notes.cli rm 1\nremoved\n$ python -m notes.cli rm 1\nnot found\n```\n\nNotes are stored in `notes.json` in the current directory. From Python:\n\n```python\nfrom notes.cli import main\nmain([\"list\"], \"path/to/notes.json\")\n```\n\nSee [docs/format.md](docs/format.md) for the file format.\n",
+   "docs/format.md": "# Notes file format\n\nNotes are stored in a single JSON file containing an object:\n\n```json\n{\n  \"next_id\": 3,\n  \"notes\": [\n    {\n      \"id\": 2,\n      \"title\": \"Ideas\",\n      \"body\": \"write a notes tool\",\n      \"tags\": [\"dev\", \"fun\"],\n      \"created\": \"2024-01-01T12:00:00+00:00\"\n    }\n  ]\n}\n```\n\n- `next_id`: the id the next added note will get. It only goes up, so ids\n  are never reused after a delete.\n- `notes`: the notes, oldest first.\n  - `id`: integer, starting at 1.\n  - `title`: string.\n  - `body`: string.\n  - `tags`: list of strings (may be empty).\n  - `created`: ISO 8601 UTC timestamp of when the note was added.\n\nThe file is rewritten in full after every add or delete.\n"
+  },
+  "usd": 0.0682,
+  "turns": 2,
+  "wait": 17.9,
+  "typing": 149,
+  "after": [
+   16.6,
+   1.3
+  ],
+  "wrote_before": 0,
+  "passed": 20,
+  "of": 20,
+  "failed": []
+ },
+ "notes/listen": {
+  "files": {
+   "notes/__init__.py": "\"\"\"A little notes tool.\"\"\"\nfrom .store import Store\n\n__all__ = [\"Store\"]\n",
+   "notes/store.py": "import json\nimport os\nfrom datetime import datetime\n\n\nclass Store:\n    def __init__(self, path):\n        self.path = path\n        self.next_id = 1\n        self.notes = []\n        if os.path.exists(path):\n            with open(path, \"r\", encoding=\"utf-8\") as f:\n                data = json.load(f)\n            self.notes = data.get(\"notes\", [])\n            self.next_id = data.get(\n                \"next_id\", max((n[\"id\"] for n in self.notes), default=0) + 1\n            )\n\n    def _save(self):\n        with open(self.path, \"w\", encoding=\"utf-8\") as f:\n            json.dump({\"next_id\": self.next_id, \"notes\": self.notes}, f, indent=2)\n\n    def add(self, title, body, tags=None):\n        note = {\n            \"id\": self.next_id,\n            \"title\": title,\n            \"body\": body,\n            \"tags\": list(tags) if tags else [],\n            \"created\": datetime.now().isoformat(timespec=\"seconds\"),\n        }\n        self.next_id += 1\n        self.notes.append(note)\n        self._save()\n        return note\n\n    def all(self):\n        return list(self.notes)\n\n    def get(self, id):\n        for n in self.notes:\n            if n[\"id\"] == id:\n                return n\n        return None\n\n    def delete(self, id):\n        for i, n in enumerate(self.notes):\n            if n[\"id\"] == id:\n                del self.notes[i]\n                self._save()\n                return True\n        return False\n\n    def search(self, word):\n        w = word.lower()\n        return [n for n in self.notes\n                if w in n[\"title\"].lower() or w in n[\"body\"].lower()]\n",
+   "notes/render.py": "def line(note):\n    s = f\"{note['id']:>3}  {note['title']}\"\n    tags = note.get(\"tags\") or []\n    if tags:\n        s += \" \" + \" \".join(\"#\" + t for t in tags)\n    return s\n\n\ndef table(notes):\n    if not notes:\n        return \"no notes yet\"\n    return \"\\n\".join(line(n) for n in notes)\n",
+   "notes/cli.py": "import sys\n\nfrom .store import Store\nfrom .render import table\n\n\ndef main(argv, store_path):\n    store = Store(store_path)\n    if not argv:\n        print(\"usage: add TITLE BODY | list | rm ID\")\n        return 1\n    cmd = argv[0]\n    if cmd == \"add\" and len(argv) >= 3:\n        note = store.add(argv[1], argv[2])\n        print(f\"added {note['id']}\")\n        return 0\n    if cmd == \"list\":\n        print(table(store.all()))\n        return 0\n    if cmd == \"rm\" and len(argv) >= 2:\n        try:\n            nid = int(argv[1])\n        except ValueError:\n            print(\"not found\")\n            return 1\n        if store.delete(nid):\n            print(\"removed\")\n            return 0\n        print(\"not found\")\n        return 1\n    print(\"usage: add TITLE BODY | list | rm ID\")\n    return 1\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv[1:], \"notes.json\"))\n",
+   "README.md": "# notes\n\nA little notes tool. Notes are stored in a JSON file.\n\n## Usage\n\n```python\nfrom notes.cli import main\n\nmain([\"add\", \"Groceries\", \"milk and eggs\"], \"notes.json\")  # prints: added 1\nmain([\"list\"], \"notes.json\")                              # prints:   1  Groceries\nmain([\"rm\", \"1\"], \"notes.json\")                           # prints: removed\nmain([\"rm\", \"1\"], \"notes.json\")                           # prints: not found (returns 1)\n```\n\nFrom the shell (uses `notes.json` in the current directory):\n\n```\npython -m notes.cli add \"Groceries\" \"milk and eggs\"\npython -m notes.cli list\npython -m notes.cli rm 1\n```\n\nSee `docs/format.md` for the file format.\n",
+   "docs/format.md": "# Store file format\n\nThe store is a single JSON object:\n\n```json\n{\n  \"next_id\": 3,\n  \"notes\": [\n    {\n      \"id\": 1,\n      \"title\": \"Groceries\",\n      \"body\": \"milk and eggs\",\n      \"tags\": [\"home\"],\n      \"created\": \"2024-01-01T12:00:00\"\n    }\n  ]\n}\n```\n\n- `next_id`: the id the next added note will get. Ids start at 1 and only go up;\n  they are never reused after a delete.\n- `notes`: list of notes, oldest first.\n  - `id` (int), `title` (str), `body` (str), `tags` (list of str),\n    `created` (ISO 8601 local timestamp, seconds precision).\n\nThe file is rewritten after every add and delete.\n"
+  },
+  "usd": 0.0693,
+  "turns": 15,
+  "wait": 20.2,
+  "typing": 149,
+  "after": [
+   17.0,
+   3.2
+  ],
+  "wrote_before": 0,
+  "passed": 20,
+  "of": 20,
+  "failed": []
+ },
+ "notes/draft": {
+  "files": {
+   "notes/__init__.py": "\"\"\"A little notes tool.\"\"\"\nfrom .store import Store\n\n__all__ = [\"Store\"]\n",
+   "notes/store.py": "import json\nimport os\nfrom datetime import datetime\n\n\nclass Store:\n    def __init__(self, path):\n        self.path = path\n        self.notes = []\n        self.next_id = 1\n        if os.path.exists(path):\n            with open(path, \"r\", encoding=\"utf-8\") as f:\n                data = json.load(f)\n            self.notes = data.get(\"notes\", [])\n            self.next_id = data.get(\n                \"next_id\", max((n[\"id\"] for n in self.notes), default=0) + 1\n            )\n\n    def _save(self):\n        with open(self.path, \"w\", encoding=\"utf-8\") as f:\n            json.dump({\"next_id\": self.next_id, \"notes\": self.notes}, f, indent=2)\n\n    def add(self, title, body, tags=None):\n        note = {\n            \"id\": self.next_id,\n            \"title\": title,\n            \"body\": body,\n            \"tags\": list(tags) if tags else [],\n            \"created\": datetime.now().isoformat(timespec=\"seconds\"),\n        }\n        self.next_id += 1\n        self.notes.append(note)\n        self._save()\n        return note\n\n    def all(self):\n        return list(self.notes)\n\n    def get(self, id):\n        for n in self.notes:\n            if n[\"id\"] == id:\n                return n\n        return None\n\n    def delete(self, id):\n        for i, n in enumerate(self.notes):\n            if n[\"id\"] == id:\n                del self.notes[i]\n                self._save()\n                return True\n        return False\n\n    def search(self, word):\n        w = word.lower()\n        return [n for n in self.notes\n                if w in n[\"title\"].lower() or w in n[\"body\"].lower()]\n",
+   "notes/render.py": "def line(note):\n    text = f\"{note['id']:>3}  {note['title']}\"\n    tags = note.get(\"tags\") or []\n    if tags:\n        text += \" \" + \" \".join(\"#\" + t for t in tags)\n    return text\n\n\ndef table(notes):\n    if not notes:\n        return \"no notes yet\"\n    return \"\\n\".join(line(n) for n in notes)\n",
+   "notes/cli.py": "import sys\n\nfrom .store import Store\nfrom .render import table\n\n\ndef main(argv, store_path):\n    store = Store(store_path)\n    if not argv:\n        print(\"usage: add TITLE BODY | list | rm ID\")\n        return 1\n    cmd = argv[0]\n    if cmd == \"add\" and len(argv) >= 3:\n        note = store.add(argv[1], argv[2])\n        print(f\"added {note['id']}\")\n        return 0\n    if cmd == \"list\":\n        print(table(store.all()))\n        return 0\n    if cmd == \"rm\" and len(argv) >= 2:\n        try:\n            id = int(argv[1])\n        except ValueError:\n            print(\"not found\")\n            return 1\n        if store.delete(id):\n            print(\"removed\")\n            return 0\n        print(\"not found\")\n        return 1\n    print(\"usage: add TITLE BODY | list | rm ID\")\n    return 1\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv[1:], \"notes.json\"))\n",
+   "README.md": "# notes\n\nA little notes tool. Notes are stored in `notes.json` when run as a module.\n\n## Usage\n\n```\n$ python -m notes.cli add \"Groceries\" \"milk and eggs\"\nadded 1\n$ python -m notes.cli list\n  1  Groceries\n$ python -m notes.cli rm 1\nremoved\n$ python -m notes.cli rm 1\nnot found\n```\n\n`rm` exits with status 1 when the note is not found.\n\nFrom Python: `from notes.cli import main; main([\"list\"], \"notes.json\")`.\n",
+   "docs/format.md": "# File format\n\nThe store is a single JSON object:\n\n```json\n{\n  \"next_id\": 3,\n  \"notes\": [\n    {\n      \"id\": 1,\n      \"title\": \"Groceries\",\n      \"body\": \"milk and eggs\",\n      \"tags\": [\"home\"],\n      \"created\": \"2024-01-01T12:00:00\"\n    }\n  ]\n}\n```\n\n- `next_id`: the id the next note will get. Ids start at 1 and count up; they are never reused, even after a delete.\n- `notes`: list of notes, oldest first.\n  - `id` (int), `title` (str), `body` (str), `tags` (list of str, may be empty), `created` (ISO 8601 local timestamp).\n\nThe file is written immediately after every add and delete.\n"
+  },
+  "usd": 0.0685,
+  "turns": 15,
+  "wait": 16.4,
+  "typing": 149,
+  "after": [
+   14.4,
+   1.9
+  ],
+  "wrote_before": 0,
+  "passed": 20,
+  "of": 20,
+  "failed": []
+ },
+ "quiz/cold": {
+  "files": {
+   "data/questions.js": "var QUESTIONS = [\n  { q: \"Which planet is closest to the Sun?\", options: [\"Venus\", \"Mercury\", \"Earth\", \"Mars\"], answer: 1 },\n  { q: \"Which planet is known as the Red Planet?\", options: [\"Mars\", \"Jupiter\", \"Saturn\", \"Neptune\"], answer: 0 },\n  { q: \"What is the largest planet in our solar system?\", options: [\"Saturn\", \"Uranus\", \"Jupiter\", \"Earth\"], answer: 2 },\n  { q: \"Which planet has the most famous rings?\", options: [\"Neptune\", \"Mars\", \"Venus\", \"Saturn\"], answer: 3 },\n  { q: \"Which planet is the hottest?\", options: [\"Mercury\", \"Venus\", \"Mars\", \"Jupiter\"], answer: 1 },\n  { q: \"Which planet rotates on its side?\", options: [\"Uranus\", \"Neptune\", \"Earth\", \"Saturn\"], answer: 0 },\n  { q: \"Which planet is farthest from the Sun?\", options: [\"Uranus\", \"Saturn\", \"Neptune\", \"Jupiter\"], answer: 2 }\n];\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = QUESTIONS;\n}\n",
+   "js/quiz.js": "function createQuiz(questions) {\n  var list = questions.slice();\n  var index = 0;\n  var right = 0;\n\n  return {\n    get done() {\n      return index >= list.length;\n    },\n    current: function () {\n      return index < list.length ? list[index] : null;\n    },\n    answer: function (optionIndex) {\n      if (index >= list.length) return false;\n      var ok = optionIndex === list[index].answer;\n      if (ok) right++;\n      index++;\n      return ok;\n    },\n    score: function () {\n      return right;\n    },\n    progress: function () {\n      if (index >= list.length) return \"done\";\n      return (index + 1) + \" / \" + list.length;\n    }\n  };\n}\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = { createQuiz: createQuiz };\n}\n",
+   "js/ui.js": "(function () {\n  var quiz = createQuiz(QUESTIONS);\n  var total = QUESTIONS.length;\n  var qEl = document.getElementById(\"question\");\n  var optsEl = document.getElementById(\"options\");\n  var barEl = document.getElementById(\"bar\");\n  var progEl = document.getElementById(\"progress-text\");\n  var resultEl = document.getElementById(\"result\");\n  var busy = false;\n\n  function render() {\n    var answered = quiz.done ? total : total - (total - QUESTIONS.indexOf(quiz.current()));\n    barEl.style.width = (answered / total) * 100 + \"%\";\n    progEl.textContent = quiz.progress();\n    optsEl.innerHTML = \"\";\n    if (quiz.done) {\n      qEl.textContent = \"All done!\";\n      resultEl.textContent = \"You scored \" + quiz.score() + \" out of \" + total;\n      resultEl.hidden = false;\n      return;\n    }\n    var cur = quiz.current();\n    qEl.textContent = cur.q;\n    cur.options.forEach(function (text, i) {\n      var btn = document.createElement(\"button\");\n      btn.type = \"button\";\n      btn.className = \"option\";\n      btn.textContent = text;\n      btn.addEventListener(\"click\", function () { choose(i, btn, cur.answer); });\n      optsEl.appendChild(btn);\n    });\n  }\n\n  function choose(i, btn, correctIndex) {\n    if (busy) return;\n    busy = true;\n    var ok = quiz.answer(i);\n    btn.classList.add(ok ? \"correct\" : \"wrong\");\n    if (!ok) optsEl.children[correctIndex].classList.add(\"correct\");\n    setTimeout(function () { busy = false; render(); }, 800);\n  }\n\n  render();\n})();\n",
+   "css/quiz.css": ":root {\n  --brand: #ea580c;\n  --bg: #fff7ed;\n  --text: #1f2937;\n}\n* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n  background: var(--bg);\n  color: var(--text);\n  display: flex;\n  justify-content: center;\n  padding: 2rem 1rem;\n}\n.card {\n  background: #fff;\n  border-radius: 24px;\n  box-shadow: 0 8px 30px rgba(0,0,0,.08);\n  padding: 2rem;\n  width: 100%;\n  max-width: 520px;\n}\nh1 { color: var(--brand); margin-top: 0; }\n.track {\n  background: #fed7aa;\n  border-radius: 999px;\n  height: 12px;\n  overflow: hidden;\n}\n#bar {\n  background: var(--brand);\n  height: 100%;\n  width: 0;\n  transition: width .3s;\n}\n#progress-text { font-size: .9rem; margin: .5rem 0 1rem; color: #6b7280; }\n#question { font-size: 1.3rem; margin-bottom: 1rem; }\n#options { display: flex; flex-direction: column; gap: .75rem; }\n.option {\n  display: block;\n  width: 100%;\n  font-size: 1.1rem;\n  padding: 1rem 1.25rem;\n  border: 2px solid var(--brand);\n  border-radius: 18px;\n  background: #fff;\n  color: var(--text);\n  cursor: pointer;\n  text-align: left;\n  transition: background .2s, transform .1s;\n}\n.option:hover { background: #ffedd5; }\n.option:active { transform: scale(.98); }\n.option.correct { background: #22c55e; border-color: #16a34a; color: #fff; animation: flash .4s; }\n.option.wrong { background: #ef4444; border-color: #dc2626; color: #fff; animation: flash .4s; }\n@keyframes flash { 50% { transform: scale(1.04); } }\n#result { font-size: 1.4rem; font-weight: bold; color: var(--brand); margin-top: 1rem; }\n",
+   "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Planet Quiz</title>\n  <link rel=\"stylesheet\" href=\"css/quiz.css\">\n</head>\n<body>\n  <main class=\"card\">\n    <h1>Planet Quiz</h1>\n    <div class=\"track\"><div id=\"bar\"></div></div>\n    <div id=\"progress-text\"></div>\n    <div id=\"question\"></div>\n    <div id=\"options\"></div>\n    <div id=\"result\" hidden></div>\n  </main>\n  <script src=\"data/questions.js\"></script>\n  <script src=\"js/quiz.js\"></script>\n  <script src=\"js/ui.js\"></script>\n</body>\n</html>\n",
+   "README.md": "# Planet Quiz\n\nA tiny quiz about the planets. Open `index.html` in a browser.\n\n## Adding a question\n\nOpen `data/questions.js` and add a new object to the `QUESTIONS` list:\n\n```js\n{ q: \"Which planet has the Great Red Spot?\", options: [\"Mars\", \"Jupiter\", \"Venus\", \"Earth\"], answer: 1 }\n```\n\n- `q` \u2013 the question text\n- `options` \u2013 exactly four answer strings\n- `answer` \u2013 the index (0\u20133) of the correct option\n\nRemember the comma between objects. Save and reload the page.\n"
+  },
+  "usd": 0.0838,
+  "turns": 2,
+  "wait": 23.7,
+  "typing": 141,
+  "after": [
+   21.5,
+   2.3
+  ],
+  "wrote_before": 0,
+  "passed": 20,
+  "of": 20,
+  "failed": []
+ },
+ "quiz/listen": {
+  "files": {
+   "data/questions.js": "var QUESTIONS = [\n  { q: \"Which planet is closest to the Sun?\", options: [\"Venus\", \"Mercury\", \"Earth\", \"Mars\"], answer: 1 },\n  { q: \"Which planet is known as the Red Planet?\", options: [\"Mars\", \"Jupiter\", \"Saturn\", \"Neptune\"], answer: 0 },\n  { q: \"What is the largest planet in our solar system?\", options: [\"Saturn\", \"Earth\", \"Jupiter\", \"Uranus\"], answer: 2 },\n  { q: \"Which planet has the most famous rings?\", options: [\"Neptune\", \"Mars\", \"Venus\", \"Saturn\"], answer: 3 },\n  { q: \"Which planet is the hottest?\", options: [\"Mercury\", \"Venus\", \"Mars\", \"Jupiter\"], answer: 1 },\n  { q: \"Which planet rotates on its side?\", options: [\"Uranus\", \"Neptune\", \"Earth\", \"Saturn\"], answer: 0 },\n  { q: \"Which planet is farthest from the Sun?\", options: [\"Uranus\", \"Saturn\", \"Neptune\", \"Jupiter\"], answer: 2 }\n];\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = QUESTIONS;\n}\n",
+   "js/quiz.js": "function createQuiz(questions) {\n  var list = questions || [];\n  var index = 0;\n  var right = 0;\n\n  function done() {\n    return index >= list.length;\n  }\n\n  return {\n    current: function () {\n      return done() ? null : list[index];\n    },\n    answer: function (optionIndex) {\n      if (done()) return false;\n      var ok = optionIndex === list[index].answer;\n      if (ok) right++;\n      index++;\n      return ok;\n    },\n    score: function () {\n      return right;\n    },\n    done: done,\n    progress: function () {\n      if (done()) return \"done\";\n      return (index + 1) + \" / \" + list.length;\n    }\n  };\n}\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = createQuiz;\n}\n",
+   "js/ui.js": "(function () {\n  var quiz = createQuiz(QUESTIONS);\n  var questionEl = document.getElementById(\"question\");\n  var optionsEl = document.getElementById(\"options\");\n  var resultEl = document.getElementById(\"result\");\n  var barEl = document.getElementById(\"bar\");\n  var progressEl = document.getElementById(\"progress\");\n  var total = QUESTIONS.length;\n  var locked = false;\n\n  function render() {\n    var answered = total - (quiz.done() ? 0 : total - QUESTIONS.indexOf(quiz.current()));\n    barEl.style.width = (total ? (answered / total) * 100 : 100) + \"%\";\n    progressEl.textContent = quiz.progress();\n    optionsEl.innerHTML = \"\";\n\n    var q = quiz.current();\n    if (!q) {\n      questionEl.textContent = \"All done!\";\n      resultEl.textContent = \"You scored \" + quiz.score() + \" out of \" + total;\n      return;\n    }\n    questionEl.textContent = q.q;\n    resultEl.textContent = \"\";\n    q.options.forEach(function (text, i) {\n      var btn = document.createElement(\"button\");\n      btn.className = \"option\";\n      btn.textContent = text;\n      btn.addEventListener(\"click\", function () {\n        if (locked) return;\n        locked = true;\n        var ok = quiz.answer(i);\n        btn.classList.add(ok ? \"correct\" : \"wrong\");\n        setTimeout(function () {\n          locked = false;\n          render();\n        }, 700);\n      });\n      optionsEl.appendChild(btn);\n    });\n  }\n\n  render();\n})();\n",
+   "css/quiz.css": ":root {\n  --brand: #ea580c;\n}\n\nbody {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n  background: #fff7ed;\n  color: #1f2937;\n  display: flex;\n  justify-content: center;\n}\n\nmain {\n  width: 100%;\n  max-width: 560px;\n  margin: 40px 16px;\n  background: #fff;\n  border-radius: 20px;\n  padding: 28px;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);\n}\n\nh1 { color: var(--brand); margin-top: 0; }\n\n.track {\n  height: 12px;\n  background: #fde7d6;\n  border-radius: 999px;\n  overflow: hidden;\n}\n\n#bar {\n  height: 100%;\n  width: 0;\n  background: var(--brand);\n  border-radius: 999px;\n  transition: width 0.3s ease;\n}\n\n#progress { margin: 8px 0 16px; color: #6b7280; }\n\n#question { font-size: 1.4rem; margin-bottom: 20px; }\n\n#options { display: flex; flex-direction: column; gap: 12px; }\n\n.option {\n  display: block;\n  width: 100%;\n  padding: 16px 20px;\n  font-size: 1.1rem;\n  border: 2px solid var(--brand);\n  border-radius: 16px;\n  background: #fff;\n  color: #1f2937;\n  cursor: pointer;\n  text-align: left;\n  transition: background 0.2s, transform 0.1s;\n}\n\n.option:hover { background: #fff1e6; }\n.option:active { transform: scale(0.98); }\n\n.option.correct {\n  background: #22c55e;\n  border-color: #16a34a;\n  color: #fff;\n  animation: flash 0.6s;\n}\n\n.option.wrong {\n  background: #ef4444;\n  border-color: #dc2626;\n  color: #fff;\n  animation: flash 0.6s;\n}\n\n@keyframes flash {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.5; }\n}\n\n#result { margin-top: 20px; font-size: 1.3rem; font-weight: bold; color: var(--brand); }\n",
+   "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Planet Quiz</title>\n  <link rel=\"stylesheet\" href=\"css/quiz.css\">\n</head>\n<body>\n  <main>\n    <h1>Planet Quiz</h1>\n    <div class=\"track\"><div id=\"bar\"></div></div>\n    <div id=\"progress\"></div>\n    <div id=\"question\"></div>\n    <div id=\"options\"></div>\n    <div id=\"result\"></div>\n  </main>\n  <script src=\"data/questions.js\"></script>\n  <script src=\"js/quiz.js\"></script>\n  <script src=\"js/ui.js\"></script>\n</body>\n</html>\n",
+   "README.md": "# Planet Quiz\n\nA small quiz about the planets, made with plain HTML, CSS and JS. To play, open `index.html` in a browser.\n\n## Files\n- `index.html`: the page. It loads the scripts in this order: questions, quiz, ui.\n- `css/quiz.css`: the styles. The `--brand` colour is orange (#ea580c).\n- `data/questions.js`: the `QUESTIONS` list.\n- `js/quiz.js`: `createQuiz(questions)`, the quiz logic.\n- `js/ui.js`: shows the quiz on the page.\n\n## Adding a question\nOpen `data/questions.js` and add an object to the `QUESTIONS` list:\n\n```js\n{ q: \"Which planet has the Great Red Spot?\", options: [\"Mars\", \"Jupiter\", \"Venus\", \"Earth\"], answer: 1 }\n```\n\n- `q`: the question text.\n- `options`: a list of exactly four strings.\n- `answer`: the position of the right option, counting from 0 (0 = first, 3 = last).\n\nPut a comma between objects. Save the file and reload the page.\n"
+  },
+  "usd": 0.0938,
+  "turns": 15,
+  "wait": 25.6,
+  "typing": 141,
+  "after": [
+   22.4,
+   2.6
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 20,
+  "failed": [
+   "current is the first question",
+   "right answer true, wrong false",
+   "answer moves on",
+   "score",
+   "done",
+   "current is null when finished",
+   "progress text",
+   "progress says done at the end",
+   "answering after the end changes nothing"
+  ]
+ },
+ "quiz/draft": {
+  "files": {
+   "data/questions.js": "var QUESTIONS = [\n  { q: \"Which planet is closest to the Sun?\", options: [\"Venus\", \"Mercury\", \"Earth\", \"Mars\"], answer: 1 },\n  { q: \"Which planet is known as the Red Planet?\", options: [\"Mars\", \"Jupiter\", \"Saturn\", \"Venus\"], answer: 0 },\n  { q: \"What is the largest planet?\", options: [\"Saturn\", \"Neptune\", \"Jupiter\", \"Uranus\"], answer: 2 },\n  { q: \"Which planet has the most famous rings?\", options: [\"Mars\", \"Earth\", \"Mercury\", \"Saturn\"], answer: 3 },\n  { q: \"Which planet is the hottest?\", options: [\"Mercury\", \"Venus\", \"Mars\", \"Jupiter\"], answer: 1 },\n  { q: \"Which planet is farthest from the Sun?\", options: [\"Uranus\", \"Saturn\", \"Neptune\", \"Mars\"], answer: 2 }\n];\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = QUESTIONS;\n}\n",
+   "js/quiz.js": "function createQuiz(questions) {\n  var index = 0;\n  var right = 0;\n  var total = questions.length;\n\n  function done() {\n    return index >= total;\n  }\n\n  return {\n    current: function () {\n      return done() ? null : questions[index];\n    },\n    answer: function (optionIndex) {\n      if (done()) return false;\n      var ok = optionIndex === questions[index].answer;\n      if (ok) right++;\n      index++;\n      return ok;\n    },\n    score: function () {\n      return right;\n    },\n    done: done,\n    progress: function () {\n      return done() ? \"done\" : (index + 1) + \" / \" + total;\n    }\n  };\n}\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = createQuiz;\n}\n",
+   "js/ui.js": "(function () {\n  var quiz = createQuiz(QUESTIONS);\n  var questionEl = document.getElementById(\"question\");\n  var optionsEl = document.getElementById(\"options\");\n  var resultEl = document.getElementById(\"result\");\n  var barEl = document.getElementById(\"bar\");\n  var progressEl = document.getElementById(\"progress\");\n  var total = QUESTIONS.length;\n  var answered = 0;\n  var busy = false;\n\n  function render() {\n    progressEl.textContent = quiz.progress();\n    barEl.style.width = (answered / total * 100) + \"%\";\n    optionsEl.innerHTML = \"\";\n    var q = quiz.current();\n    if (!q) {\n      questionEl.textContent = \"All done!\";\n      resultEl.textContent = \"You scored \" + quiz.score() + \" / \" + total;\n      return;\n    }\n    questionEl.textContent = q.q;\n    resultEl.textContent = \"\";\n    q.options.forEach(function (text, i) {\n      var btn = document.createElement(\"button\");\n      btn.className = \"option\";\n      btn.textContent = text;\n      btn.addEventListener(\"click\", function () {\n        if (busy) return;\n        busy = true;\n        var ok = quiz.answer(i);\n        answered++;\n        btn.classList.add(ok ? \"correct\" : \"wrong\");\n        setTimeout(function () { busy = false; render(); }, 700);\n      });\n      optionsEl.appendChild(btn);\n    });\n  }\n\n  render();\n})();\n",
+   "css/quiz.css": ":root {\n  --brand: #ea580c;\n}\nbody {\n  font-family: system-ui, sans-serif;\n  background: #fff7ed;\n  color: #333;\n  margin: 0;\n  padding: 2rem 1rem;\n}\nmain {\n  max-width: 520px;\n  margin: 0 auto;\n  background: #fff;\n  border-radius: 20px;\n  padding: 1.5rem;\n  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);\n}\nh1 { color: var(--brand); margin-top: 0; }\n.track {\n  background: #fde3d0;\n  border-radius: 999px;\n  height: 12px;\n  overflow: hidden;\n}\n#bar {\n  background: var(--brand);\n  height: 100%;\n  width: 0;\n  transition: width 0.3s;\n}\n#options {\n  display: flex;\n  flex-direction: column;\n  gap: 0.75rem;\n}\n.option {\n  display: block;\n  width: 100%;\n  font-size: 1.15rem;\n  padding: 1rem;\n  border: 2px solid var(--brand);\n  border-radius: 999px;\n  background: #fff;\n  color: var(--brand);\n  cursor: pointer;\n}\n.option:hover { background: #fff1e6; }\n.correct {\n  background: #16a34a !important;\n  border-color: #16a34a !important;\n  color: #fff !important;\n}\n.wrong {\n  background: #dc2626 !important;\n  border-color: #dc2626 !important;\n  color: #fff !important;\n}\n#result { font-size: 1.4rem; font-weight: bold; color: var(--brand); }\n",
+   "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Planet Quiz</title>\n  <link rel=\"stylesheet\" href=\"css/quiz.css\">\n</head>\n<body>\n  <main>\n    <h1>Planet Quiz</h1>\n    <div class=\"track\"><div id=\"bar\"></div></div>\n    <p id=\"progress\"></p>\n    <h2 id=\"question\"></h2>\n    <div id=\"options\"></div>\n    <p id=\"result\"></p>\n  </main>\n  <script src=\"data/questions.js\"></script>\n  <script src=\"js/quiz.js\"></script>\n  <script src=\"js/ui.js\"></script>\n</body>\n</html>\n",
+   "README.md": "# Planet Quiz\n\nOpen `index.html` in a browser.\n\n## Adding a question\n\nEdit `data/questions.js` and add an object to the `QUESTIONS` list:\n\n```js\n{ q: \"Which planet has the Great Red Spot?\", options: [\"Mars\", \"Jupiter\", \"Venus\", \"Earth\"], answer: 1 }\n```\n\n- `q`: the question text\n- `options`: exactly four strings\n- `answer`: the index (0 to 3) of the right option\n"
+  },
+  "usd": 0.0815,
+  "turns": 15,
+  "wait": 21.1,
+  "typing": 141,
+  "after": [
+   18.0,
+   2.3
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 20,
+  "failed": [
+   "current is the first question",
+   "right answer true, wrong false",
+   "answer moves on",
+   "score",
+   "done",
+   "current is null when finished",
+   "progress text",
+   "progress says done at the end",
+   "answering after the end changes nothing"
+  ]
+ }
+}

@@ -1,7 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Drafting Before Enter</title>
-<meta name="claude:search" content="A research write-up on a coding agent that reads a prompt while it is typed, searches the repository and drafts file edits before Enter. It gives wait times measured on Linux, React, Electron and QuantLib, the local-model variants that failed, a discussion, prior work and open questions. A white serif article with a contents list on the left that follows the reader, notes in the right margin, figures and tables.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
 <style>
 /* Layout: centred title block, then three columns: a contents list that follows the reader, a 660px reading column, and notes in the right margin. Below 1240px the notes fold into the text; below 900px the contents list goes. */
@@ -14,6 +12,9 @@
   --surface: #f1f1ee;
   --accent: #1f6f5c;
   --bar: #b9b9b4;
+  --note-bg: #fbf1b5;
+  --note-fg: #4a4212;
+  --note-hover: #f1e28c;
   --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
   --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -48,6 +49,13 @@ body.idle .cue { opacity: 1; transform: none; pointer-events: auto; transition: 
 .cue:hover { color: var(--fg); }
 .cue svg { animation: bob 1.9s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+
+/* notice: pastel yellow, closable */
+.banner { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin: -3.5rem calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0.55rem max(16px, env(safe-area-inset-right, 0px)) 0.55rem max(16px, env(safe-area-inset-left, 0px)); background: var(--note-bg); color: var(--note-fg); font-family: var(--sans); font-size: 0.78rem; line-height: 1.4; animation: fade .5s var(--ease) both; }
+.banner p { margin: 0; text-align: center; }
+.banner button { flex: none; font: inherit; font-size: 1.15rem; line-height: 1; color: inherit; background: none; border: 0; padding: 0.1rem 0.4rem; border-radius: 4px; cursor: pointer; opacity: 0.65; transition: opacity .2s var(--ease), background-color .2s var(--ease); }
+.banner button:hover { opacity: 1; background: var(--note-hover); }
+.banner button:focus-visible { outline: 2px solid var(--note-fg); outline-offset: 1px; opacity: 1; }
 
 /* title block */
 header.top { text-align: center; display: flex; flex-direction: column; gap: 0.9rem; align-items: center; animation: rise .7s var(--ease) both; }
@@ -157,6 +165,7 @@ td b { font-weight: 600; }
 }
 @media (max-width: 900px) {
   body { font-size: 17px; padding-block: 2.5rem 4rem; }
+  .banner { margin-top: -2.5rem; }
   .hero { min-height: calc(100vh - 2.5rem); min-height: calc(100svh - 2.5rem - env(safe-area-inset-top, 0px)); }
   .layout { grid-template-columns: minmax(0, 660px); }
   nav.toc { display: none; }
@@ -170,11 +179,15 @@ td b { font-weight: 600; }
 </style>
 
 <div class="hero">
+<div class="banner" id="banner" role="note">
+  <p>Heads up: this is a preliminary write-up, drafted with AI assistance. I'm putting out a full version next week with more data points.</p>
+  <button type="button" id="banner-x" aria-label="Close this notice">×</button>
+</div>
 <div class="hero-main">
 <header class="top" id="top">
   <h1>Drafting Before Enter</h1>
   <p class="subtitle">Cutting Average Coding Agent Wait Times by 3x on Large Codebases, with the Same Model and Every Check Passing</p>
-  <p class="byline"><a href="https://tdli.me">Thomas Dongze Li</a><span class="dot" aria-hidden="true">·</span>Dec 10, 2026<span class="dot" aria-hidden="true">·</span><button type="button" id="note-btn" aria-expanded="false" aria-controls="note">Disclaimer</button></p>
+  <p class="byline"><a href="https://tdli.me">Thomas Dongze Li</a><span class="dot" aria-hidden="true">·</span>Dec 10, 2026<span class="dot" aria-hidden="true">·</span><a href="https://github.com/ThomasDLi/drafting-before-enter">Code</a><span class="dot" aria-hidden="true">·</span><button type="button" id="note-btn" aria-expanded="false" aria-controls="note">Disclaimer</button></p>
   <p class="note" id="note" hidden>This is independent work, not affiliated with any lab or with Carnegie Mellon University. This write-up was drafted with the assistance of AI while I prepare a proper write-up, to be released next week. Please direct all questions to my academic inbox: <span class="addr">thomasdli@cmu.edu</span></p>
 </header>
 
@@ -428,7 +441,7 @@ td b { font-weight: 600; }
     <h2 id="closing" data-sec><a class="hash" href="#closing" aria-label="Link to this section">#</a>Closing thoughts</h2>
     <p>The time a user spends typing is time an agent can use, and on targeted changes to large codebases it is enough to do most of the work. The useful part of that work is the part that survives the rest of the prompt: finding the code, reading it, and drafting an edit that can be checked.</p>
     <p>I began by trying to make a model think along with its user and ended by having it look things up. The first remains the more interesting problem; I expect it to need training, and I would like to see it tried on code.</p>
-    <p>Nothing in the method is tied to my engine. It needs three things: a tool loop, a way to hand the model the words typed since its last step, and a place to hold edits until Enter. Every coding agent and harness already has the first, and the other two are small additions. I would love to see “Live Prompt Eval” offered as an option in the tools I use today.</p>
+    <p>Nothing in the method is tied to my engine. It needs three things: a tool loop, a way to hand the model the words typed since its last step, and a place to hold edits until Enter. Every coding agent and harness already has the first, and the other two are small additions. I would love to see “Live Prompt Eval” offered as an option in the tools I use today. The engine, the experiment scripts and the saved results are in the <a href="https://github.com/ThomasDLi/drafting-before-enter">repository</a>.</p>
     <p>The applications are open: I tested targeted changes to large codebases because that is the work I know. Dictated prompts, code review, and agents outside programming are untested, and each gives the agent the same idle minute to use. I plan to investigate further, beginning with recorded typing from real sessions, tasks written by other people, a wider range of models, and the same method inside a full harness.</p>
 
     <p class="end"><a href="#top">back to top</a></p>
@@ -455,6 +468,13 @@ td b { font-weight: 600; }
   toTop();
   window.addEventListener('load', toTop);
   window.addEventListener('pageshow', toTop);
+
+  var banner = document.getElementById('banner'), bx = document.getElementById('banner-x');
+  try { if (localStorage.getItem('dbe-banner') === 'closed' && banner) banner.hidden = true; } catch (e) {}
+  if (bx && banner) bx.addEventListener('click', function () {
+    banner.hidden = true;
+    try { localStorage.setItem('dbe-banner', 'closed'); } catch (e) {}
+  });
 
   var nb = document.getElementById('note-btn'), note = document.getElementById('note');
   if (nb && note) nb.addEventListener('click', function () {

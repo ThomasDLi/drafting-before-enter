@@ -1,0 +1,278 @@
+{
+ "linux/slice": {
+  "t": "done",
+  "text": "I changed the default base slice for fair tasks in `kernel/sched/fair.c` from 0.7 ms to 1.5 ms. `sysctl_sched_base_slice` and its twin `normalized_sysctl_sched_base_slice` are now both `1500000ULL` nanoseconds, and the comment above them says the default is 1.5 msec. Nothing else was touched, including the migration cost, and no matching default is stated in `Documentation/scheduler`.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 2550,
+  "landed_ms": 0,
+  "usd": 0.0341,
+  "turns": 9,
+  "drafted": 1,
+  "fixed": 0,
+  "files": [
+   "kernel/sched/fair.c"
+  ],
+  "passed": 6,
+  "of": 6,
+  "failed_checks": [],
+  "looks": [
+   3,
+   0
+  ],
+  "cache": 0.895,
+  "tokens": {
+   "read": 19538,
+   "write": 2267,
+   "fresh": 20,
+   "out": 941
+  },
+  "turn_ms": [
+   1321,
+   1136,
+   1750,
+   1077,
+   1974,
+   3770,
+   1425,
+   1410,
+   2477
+  ],
+  "diff": "--- kernel/sched/fair.c\n+++ kernel/sched/fair.c\n@@ -81,8 +81,8 @@\n  * deadline; see update_deadline().\n  *\n- * (default: 0.70 msec * (1 + ilog(ncpus)), units: nanoseconds)\n- */\n-unsigned int sysctl_sched_base_slice\t\t\t= 700000ULL;\n-static unsigned int normalized_sysctl_sched_base_slice\t= 700000ULL;\n+ * (default: 1.5 msec * (1 + ilog(ncpus)), units: nanoseconds)\n+ */\n+unsigned int sysctl_sched_base_slice\t\t\t= 1500000ULL;\n+static unsigned int normalized_sysctl_sched_base_slice\t= 1500000ULL;\n \n __read_mostly unsigned int sysctl_sched_migration_cost\t= 500000UL;"
+ },
+ "linux/vmstat": {
+  "t": "done",
+  "text": "I added a new `VMA_LIMIT_HIT` counter that shows up in `/proc/vmstat` as `vma_limit_hit`. It's listed right after `oom_kill` in both `include/linux/vm_event_item.h` and `mm/vmstat.c`, and it goes up each time a mapping fails with ENOMEM because of the map count limit. It counts at four checks: the one in `mm/mmap.c` and three in `mm/vma.c` (in `split_vma`, the munmap split path and the brk path). The conditions are unchanged, `mm/nommu.c` and `mremap` are left alone, and I added a no-op `count_vm_event` stub so the userspace VMA tests in `tools/testing/vma` still build. Nothing has been compiled or run.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 3268,
+  "landed_ms": 0,
+  "usd": 0.1293,
+  "turns": 14,
+  "drafted": 7,
+  "fixed": 0,
+  "files": [
+   "include/linux/vm_event_item.h",
+   "mm/vmstat.c",
+   "mm/mmap.c",
+   "mm/vma.c",
+   "tools/testing/vma/include/stubs.h"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   14,
+   0
+  ],
+  "cache": 0.868,
+  "tokens": {
+   "read": 68048,
+   "write": 10300,
+   "fresh": 30,
+   "out": 3202
+  },
+  "turn_ms": [
+   1498,
+   1546,
+   1861,
+   2624,
+   3133,
+   2550,
+   1344,
+   7746,
+   7625,
+   1897,
+   1690,
+   2183,
+   843,
+   3241
+  ],
+  "diff": "--- include/linux/vm_event_item.h\n+++ include/linux/vm_event_item.h\n@@ -50,4 +50,5 @@\n \t\tDROP_PAGECACHE, DROP_SLAB,\n \t\tOOM_KILL,\n+\t\tVMA_LIMIT_HIT,\n #ifdef CONFIG_NUMA_BALANCING\n \t\tNUMA_PTE_UPDATES,\n--- mm/vmstat.c\n+++ mm/vmstat.c\n@@ -1368,4 +1368,5 @@\n \t[I(DROP_SLAB)]\t\t\t\t= \"drop_slab\",\n \t[I(OOM_KILL)]\t\t\t\t= \"oom_kill\",\n+\t[I(VMA_LIMIT_HIT)]\t\t\t= \"vma_limit_hit\",\n \n #ifdef CONFIG_NUMA_BALANCING\n--- mm/mmap.c\n+++ mm/mmap.c\n@@ -379,6 +379,8 @@\n \n \t/* Too many mappings? */\n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \t/*\n--- mm/vma.c\n+++ mm/vma.c\n@@ -628,6 +628,8 @@\n \t      unsigned long addr, int new_below)\n {\n-\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count())\n+\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \treturn __split_vma(vmi, vma, addr, new_below);\n@@ -1522,4 +1524,5 @@\n \t\tif (vms->end < vms->vma->vm_end &&\n \t\t    vms->vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\t\terror = -ENOMEM;\n \t\t\tgoto map_count_exceeded;\n@@ -3241,6 +3244,8 @@\n \t\treturn -ENOMEM;\n \n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \tif (security_vm_enough_memory_mm(mm, len >> PAGE_SHIFT))\n--- tools/testing/vma/include/stubs.h\n+++ tools/testing/vma/include/stubs.h\n@@ -34,4 +34,6 @@\n #define ASSERT_EXCLUSIVE_WRITER(x)\n \n+#define count_vm_event(x) do { } while (0)\n+\n struct vm_userfaultfd_ctx {};\n struct mempolicy {};"
+ },
+ "react/expire": {
+  "t": "done",
+  "text": "I changed `transitionLaneExpirationMs` from 5000 to 3000 in `ReactFeatureFlags.js` and in all six fork files that define it (native-fb, native-oss, the three test-renderer ones, and www-dynamic). `ReactFeatureFlags.www.js` doesn't set its own value; it takes it from www-dynamic, so it now gets 3000 too. `syncLaneExpirationMs` is still 250 everywhere, and nothing else was changed. I haven't run any tests.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 2463,
+  "landed_ms": 0,
+  "usd": 0.0849,
+  "turns": 9,
+  "drafted": 7,
+  "fixed": 0,
+  "files": [
+   "packages/shared/ReactFeatureFlags.js",
+   "packages/shared/forks/ReactFeatureFlags.native-fb.js",
+   "packages/shared/forks/ReactFeatureFlags.native-oss.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.www.js",
+   "packages/shared/forks/ReactFeatureFlags.www-dynamic.js"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   3,
+   0
+  ],
+  "cache": 0.79,
+  "tokens": {
+   "read": 33050,
+   "write": 8740,
+   "fresh": 20,
+   "out": 1727
+  },
+  "turn_ms": [
+   1523,
+   867,
+   1622,
+   3684,
+   2650,
+   6713,
+   1874,
+   827,
+   2458
+  ],
+  "diff": "--- packages/shared/ReactFeatureFlags.js\n+++ packages/shared/ReactFeatureFlags.js\n@@ -154,5 +154,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n /**\n--- packages/shared/forks/ReactFeatureFlags.native-fb.js\n+++ packages/shared/forks/ReactFeatureFlags.native-fb.js\n@@ -63,5 +63,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n export const enableYieldingBeforePassive: boolean = false;\n export const enableThrottledScheduling: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.native-oss.js\n+++ packages/shared/forks/ReactFeatureFlags.native-oss.js\n@@ -55,5 +55,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const enableYieldingBeforePassive: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.js\n@@ -40,5 +40,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const disableSchedulerTimeoutInWorkLoop: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js\n@@ -53,5 +53,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n export const enableYieldingBeforePassive = false;\n export const enableThrottledScheduling = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.www.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.www.js\n@@ -42,5 +42,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const disableSchedulerTimeoutInWorkLoop: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.www-dynamic.js\n+++ packages/shared/forks/ReactFeatureFlags.www-dynamic.js\n@@ -23,5 +23,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const enableSchedulingProfiler: boolean = __VARIANT__;"
+ },
+ "react/yield": {
+  "t": "done",
+  "text": "I changed the open-source default yield interval from 5ms to 8ms and left the www and native-fb values alone. `shouldYieldToHost` now adds to a counter at both places it returns true. It's exported with `unstable_yieldCount` and `unstable_resetYieldCount`. The mock counts in its own `shouldYieldToHost`, the post-task build returns 0 and resets nothing, and the native build throws \"Not implemented.\" I updated two tests that expected \"Yield at 5ms\" to expect 8ms; I haven't run any tests. The UMD wrappers in `packages/scheduler/npm/umd` don't pass the two new functions through yet.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 13574,
+  "landed_ms": 10263,
+  "usd": 0.17,
+  "turns": 15,
+  "drafted": 3,
+  "fixed": 6,
+  "files": [
+   "packages/scheduler/src/SchedulerFeatureFlags.js",
+   "packages/scheduler/src/__tests__/Scheduler-test.js",
+   "packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js",
+   "packages/scheduler/src/forks/Scheduler.js",
+   "packages/scheduler/src/forks/SchedulerMock.js",
+   "packages/scheduler/src/forks/SchedulerPostTask.js",
+   "packages/scheduler/src/forks/SchedulerNative.js"
+  ],
+  "passed": 8,
+  "of": 8,
+  "failed_checks": [],
+  "looks": [
+   11,
+   0
+  ],
+  "cache": 0.806,
+  "tokens": {
+   "read": 65799,
+   "write": 15856,
+   "fresh": 32,
+   "out": 3870
+  },
+  "turn_ms": [
+   1744,
+   2462,
+   865,
+   2626,
+   3199,
+   3882,
+   919,
+   999,
+   942,
+   1206,
+   795,
+   1813,
+   4005,
+   11185,
+   3309
+  ],
+  "diff": "--- packages/scheduler/src/SchedulerFeatureFlags.js\n+++ packages/scheduler/src/SchedulerFeatureFlags.js\n@@ -9,5 +9,5 @@\n \n export const enableProfiling = false;\n-export const frameYieldMs = 5;\n+export const frameYieldMs = 8;\n \n export const userBlockingPriorityTimeout = 250;\n--- packages/scheduler/src/__tests__/Scheduler-test.js\n+++ packages/scheduler/src/__tests__/Scheduler-test.js\n@@ -204,5 +204,5 @@\n       gate(flags => flags.enableAlwaysYieldScheduler) ||\n       !SchedulerFeatureFlags.enableRequestPaint\n-        ? gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 5ms'))\n+        ? gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 8ms'))\n         : 'Yield at 0ms',\n       'Post Message',\n--- packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js\n+++ packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js\n@@ -172,5 +172,5 @@\n       'setImmediate Callback',\n       'Task',\n-      gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 5ms')),\n+      gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 8ms')),\n       'Set Immediate',\n     ]);\n--- packages/scheduler/src/forks/Scheduler.js\n+++ packages/scheduler/src/forks/Scheduler.js\n@@ -456,8 +456,10 @@\n let frameInterval: number = frameYieldMs;\n let startTime = -1;\n+let yieldCount = 0;\n \n function shouldYieldToHost(): boolean {\n   if (!enableAlwaysYieldScheduler && enableRequestPaint && needsPaint) {\n     // Yield now.\n+    yieldCount++;\n     return true;\n   }\n@@ -469,5 +471,14 @@\n   }\n   // Yield now.\n+  yieldCount++;\n   return true;\n+}\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -600,4 +611,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n };\n \n--- packages/scheduler/src/forks/SchedulerMock.js\n+++ packages/scheduler/src/forks/SchedulerMock.js\n@@ -473,7 +473,18 @@\n     // We yielded at least as many values as expected. Stop flushing.\n     didStop = true;\n+    yieldCount++;\n     return true;\n   }\n   return false;\n+}\n+\n+let yieldCount = 0;\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -674,4 +685,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n   unstable_flushAllWithoutAsserting,\n   unstable_flushNumberOfYields,\n--- packages/scheduler/src/forks/SchedulerPostTask.js\n+++ packages/scheduler/src/forks/SchedulerPostTask.js\n@@ -66,4 +66,10 @@\n   // Since we yield every frame regardless, `requestPaint` has no effect.\n }\n+\n+export function unstable_yieldCount(): number {\n+  return 0;\n+}\n+\n+export function unstable_resetYieldCount() {}\n \n type SchedulerCallback<T> = (didTimeout_DEPRECATED: boolean) =>\n--- packages/scheduler/src/forks/SchedulerNative.js\n+++ packages/scheduler/src/forks/SchedulerNative.js\n@@ -100,4 +100,6 @@\n export const unstable_wrapCallback: any = throwNotImplemented;\n export const unstable_forceFrameRate: any = throwNotImplemented;\n+export const unstable_yieldCount: any = throwNotImplemented;\n+export const unstable_resetYieldCount: any = throwNotImplemented;\n export const unstable_Profiling: any = null;\n "
+ },
+ "electron/devtools": {
+  "t": "done",
+  "text": "I changed the starting size for detached DevTools with no saved size to 1280\u00d7800 in `shell/browser/ui/inspectable_web_contents.cc`, kept the position at (0,0) and left everything else as 800\u00d7600; nothing was built or run.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 7450,
+  "landed_ms": 5677,
+  "usd": 0.0686,
+  "turns": 8,
+  "drafted": 3,
+  "fixed": 5,
+  "files": [
+   "shell/browser/ui/inspectable_web_contents.cc"
+  ],
+  "passed": 3,
+  "of": 3,
+  "failed_checks": [],
+  "looks": [
+   4,
+   0
+  ],
+  "cache": 0.771,
+  "tokens": {
+   "read": 19738,
+   "write": 5836,
+   "fresh": 20,
+   "out": 1771
+  },
+  "turn_ms": [
+   2232,
+   987,
+   2251,
+   3537,
+   4813,
+   4079,
+   3885,
+   1772
+  ],
+  "diff": "--- shell/browser/ui/inspectable_web_contents.cc\n+++ shell/browser/ui/inspectable_web_contents.cc\n@@ -378,5 +378,5 @@\n void InspectableWebContents::RegisterPrefs(PrefRegistrySimple* registry) {\n   registry->RegisterDictionaryPref(kDevToolsBoundsPref,\n-                                   RectToDictionary(gfx::Rect{0, 0, 800, 600}));\n+                                   RectToDictionary(gfx::Rect{0, 0, 1280, 800}));\n   registry->RegisterDoublePref(kDevToolsZoomPref, 0.);\n   registry->RegisterDictionaryPref(kDevToolsPreferences);"
+ },
+ "electron/cancel": {
+  "t": "done",
+  "text": "The message box now also treats a button labelled \"dismiss\" or \"abort\" as the cancel button when you don't set `cancelId`. I left out \"close\" as you decided. Labels are now trimmed before they're compared, and both places in `docs/api/dialog.md` list the new labels. The change is in `lib/browser/api/dialog.ts`, and the `defaultId` fallback works as before. I didn't run any tests.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 1867,
+  "landed_ms": 0,
+  "usd": 0.1416,
+  "turns": 12,
+  "drafted": 5,
+  "fixed": 0,
+  "files": [
+   "lib/browser/api/dialog.ts",
+   "docs/api/dialog.md"
+  ],
+  "passed": 6,
+  "of": 6,
+  "failed_checks": [],
+  "looks": [
+   8,
+   0
+  ],
+  "cache": 0.867,
+  "tokens": {
+   "read": 89064,
+   "write": 13629,
+   "fresh": 28,
+   "out": 2774
+  },
+  "turn_ms": [
+   1939,
+   1527,
+   1754,
+   1398,
+   2659,
+   3157,
+   2686,
+   2107,
+   2601,
+   7833,
+   950,
+   1863
+  ],
+  "diff": "--- lib/browser/api/dialog.ts\n+++ lib/browser/api/dialog.ts\n@@ -209,6 +209,6 @@\n     cancelId = defaultId === 0 && buttons.length > 1 ? 1 : 0;\n     for (const [i, button] of buttons.entries()) {\n-      const text = button.toLowerCase();\n-      if (text === 'cancel' || text === 'no') {\n+      const text = button.trim().toLowerCase();\n+      if (text === 'cancel' || text === 'no' || text === 'dismiss' || text === 'abort') {\n         cancelId = i;\n         break;\n--- docs/api/dialog.md\n+++ docs/api/dialog.md\n@@ -305,6 +305,6 @@\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n-    label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\", \"dismiss\"\n+    or \"abort\" as the label (case-insensitive, ignoring surrounding whitespace). If no such labeled buttons exist and this option is not set, `0` will be used as the\n     return value.\n   * `noLink` boolean (optional) - On Windows Electron will try to figure out which one of\n@@ -370,6 +370,6 @@\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n-    label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\", \"dismiss\"\n+    or \"abort\" as the label (case-insensitive, ignoring surrounding whitespace). If no such labeled buttons exist and this option is not set, `0` will be used as the\n     return value.\n   * `noLink` boolean (optional) - On Windows Electron will try to figure out which one of"
+ }
+}

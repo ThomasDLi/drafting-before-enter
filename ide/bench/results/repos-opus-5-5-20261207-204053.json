@@ -1,0 +1,48 @@
+{
+ "linux/slice/draft": {
+  "usd": 0.0395,
+  "turns": 8,
+  "wait": 3.0,
+  "typing": 44,
+  "after": [
+   2.1
+  ],
+  "searching": 4.9,
+  "looked_before": 2,
+  "looked_after": 0,
+  "edits": 0,
+  "drafted": 2,
+  "passed": 6,
+  "of": 6,
+  "failed": [],
+  "files": [
+   "kernel/sched/fair.c"
+  ],
+  "diff": "diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c\nindex 8a55571b9..dcc877d73 100644\n--- a/kernel/sched/fair.c\n+++ b/kernel/sched/fair.c\n@@ -80,10 +80,10 @@ unsigned int sysctl_sched_tunable_scaling = SCHED_TUNABLESCALING_LOG;\n  * Under EEVDF this is the request size used to compute the virtual\n  * deadline; see update_deadline().\n  *\n- * (default: 0.70 msec * (1 + ilog(ncpus)), units: nanoseconds)\n+ * (default: 1.5 msec * (1 + ilog(ncpus)), units: nanoseconds)\n  */\n-unsigned int sysctl_sched_base_slice\t\t\t= 700000ULL;\n-static unsigned int normalized_sysctl_sched_base_slice\t= 700000ULL;\n+unsigned int sysctl_sched_base_slice\t\t\t= 1500000ULL;\n+static unsigned int normalized_sysctl_sched_base_slice\t= 1500000ULL;\n \n __read_mostly unsigned int sysctl_sched_migration_cost\t= 500000UL;\n \n"
+ },
+ "electron/cancel/draft": {
+  "usd": 0.1075,
+  "turns": 14,
+  "wait": 18.5,
+  "typing": 52,
+  "after": [
+   3.0,
+   2.8,
+   7.2,
+   4.0
+  ],
+  "searching": 0.4,
+  "looked_before": 8,
+  "looked_after": 2,
+  "edits": 2,
+  "drafted": 2,
+  "passed": 6,
+  "of": 6,
+  "failed": [],
+  "files": [
+   "docs/api/dialog.md",
+   "lib/browser/api/dialog.ts"
+  ],
+  "diff": "diff --git a/docs/api/dialog.md b/docs/api/dialog.md\nindex 7a67346..b29b7e7 100644\n--- a/docs/api/dialog.md\n+++ b/docs/api/dialog.md\n@@ -304,7 +304,7 @@ added:\n   * `icon` ([NativeImage](native-image.md) | string) (optional)\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\", \"dismiss\" or \"abort\" as the\n     label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n     return value.\n   * `noLink` boolean (optional) - On Windows Electron will try to figure out which one of\n@@ -369,7 +369,7 @@ changes:\n   * `icon` ([NativeImage](native-image.md) | string) (optional)\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\", \"dismiss\" or \"abort\" as the\n     label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n     return value.\n   * `noLink` boolean (optional) - On Windows Electron will try to figure out which one of\ndiff --git a/lib/browser/api/dialog.ts b/lib/browser/api/dialog.ts\nindex 74fec27..110a3ed 100644\n--- a/lib/browser/api/dialog.ts\n+++ b/lib/browser/api/dialog.ts\n@@ -208,8 +208,8 @@ const messageBox = (sync: boolean, window: BaseWindow | null, options?: MessageB\n     // If the defaultId is set to 0, ensure the cancel button is a different index (1)\n     cancelId = defaultId === 0 && buttons.length > 1 ? 1 : 0;\n     for (const [i, button] of buttons.entries()) {\n-      const text = button.toLowerCase();\n-      if (text === 'cancel' || text === 'no') {\n+      const text = button.trim().toLowerCase();\n+      if (text === 'cancel' || text === 'no' || text === 'dismiss' || text === 'abort') {\n         cancelId = i;\n         break;\n       }\n"
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "streaks/cold": {
+  "files": {
+   "streaks.py": "from datetime import date, timedelta\n\n\ndef _d(s):\n    return date.fromisoformat(s)\n\n\nclass Habits:\n    def __init__(self):\n        self._h = {}\n\n    def add(self, name):\n        if name not in self._h:\n            self._h[name] = set()\n\n    def _get(self, name):\n        if name not in self._h:\n            raise KeyError(name)\n        return self._h[name]\n\n    def tick(self, name, day):\n        self._get(name).add(_d(day))\n\n    def streak(self, name, today):\n        days = self._get(name)\n        cur = _d(today)\n        if cur not in days:\n            cur -= timedelta(days=1)\n        n = 0\n        while cur in days:\n            n += 1\n            cur -= timedelta(days=1)\n        return n\n\n    def longest(self, name):\n        days = self._get(name)\n        best = 0\n        for d in days:\n            if d - timedelta(days=1) not in days:\n                n = 0\n                cur = d\n                while cur in days:\n                    n += 1\n                    cur += timedelta(days=1)\n                best = max(best, n)\n        return best\n\n    def names(self):\n        return sorted(self._h)\n"
+  },
+  "usd": 0.0189,
+  "turns": 2,
+  "wait": 5.0,
+  "typing": 70,
+  "after": [
+   3.7,
+   1.3
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "streaks/listen": {
+  "files": {
+   "streaks.py": "from datetime import date, timedelta\n\n\nclass Habits:\n    def __init__(self):\n        self._habits = {}\n\n    def add(self, name):\n        if name not in self._habits:\n            self._habits[name] = set()\n\n    def _get(self, name):\n        if name not in self._habits:\n            raise KeyError(name)\n        return self._habits[name]\n\n    def tick(self, name, day):\n        self._get(name).add(date.fromisoformat(day))\n\n    def streak(self, name, today):\n        days = self._get(name)\n        d = date.fromisoformat(today)\n        if d not in days:\n            d -= timedelta(days=1)\n        count = 0\n        while d in days:\n            count += 1\n            d -= timedelta(days=1)\n        return count\n\n    def longest(self, name):\n        days = self._get(name)\n        best = 0\n        for d in days:\n            if d - timedelta(days=1) in days:\n                continue\n            n = 0\n            while d in days:\n                n += 1\n                d += timedelta(days=1)\n            best = max(best, n)\n        return best\n\n    def names(self):\n        return sorted(self._habits)\n"
+  },
+  "usd": 0.0235,
+  "turns": 8,
+  "wait": 8.1,
+  "typing": 70,
+  "after": [
+   5.4,
+   2.7
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ },
+ "streaks/draft": {
+  "files": {
+   "streaks.py": "from datetime import date, timedelta\n\n\nclass Habits:\n    def __init__(self):\n        self._habits = {}\n\n    def add(self, name):\n        if name not in self._habits:\n            self._habits[name] = set()\n\n    def _get(self, name):\n        if name not in self._habits:\n            raise KeyError(name)\n        return self._habits[name]\n\n    def tick(self, name, day):\n        self._get(name).add(date.fromisoformat(day))\n\n    def streak(self, name, today):\n        days = self._get(name)\n        d = date.fromisoformat(today)\n        if d not in days:\n            d -= timedelta(days=1)\n        count = 0\n        while d in days:\n            count += 1\n            d -= timedelta(days=1)\n        return count\n\n    def longest(self, name):\n        days = self._get(name)\n        best = 0\n        for d in days:\n            if d - timedelta(days=1) not in days:\n                n = 0\n                while d + timedelta(days=n) in days:\n                    n += 1\n                best = max(best, n)\n        return best\n\n    def names(self):\n        return sorted(self._habits)\n"
+  },
+  "usd": 0.0222,
+  "turns": 8,
+  "wait": 5.4,
+  "typing": 70,
+  "after": [
+   4.0,
+   1.5
+  ],
+  "wrote_before": 0,
+  "passed": 11,
+  "of": 11,
+  "failed": []
+ }
+}

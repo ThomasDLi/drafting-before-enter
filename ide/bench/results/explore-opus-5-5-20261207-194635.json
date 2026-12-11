@@ -1,0 +1,44 @@
+{
+ "lease/cold": {
+  "usd": 0.0725,
+  "turns": 8,
+  "wait": 20.7,
+  "typing": 77,
+  "after": [
+   1.1,
+   1.5,
+   1.5,
+   1.5,
+   6.1,
+   1.8,
+   3.5,
+   3.6
+  ],
+  "refused": 0,
+  "looked_before": 0,
+  "looked_after": 5,
+  "edits": 5,
+  "passed": 12,
+  "of": 12,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-lease-cold-8emh0ul8/repo"
+ },
+ "lease/explore": {
+  "usd": 0.1319,
+  "turns": 14,
+  "wait": 11.4,
+  "typing": 77,
+  "after": [
+   9.1,
+   2.2
+  ],
+  "refused": 0,
+  "looked_before": 6,
+  "looked_after": 0,
+  "edits": 5,
+  "passed": 12,
+  "of": 12,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-lease-explore-qo2xozom/repo"
+ }
+}

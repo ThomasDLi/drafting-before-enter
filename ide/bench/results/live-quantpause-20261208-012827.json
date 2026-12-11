@@ -1,0 +1,551 @@
+{
+ "linux/slice": {
+  "t": "done",
+  "text": "Changed kernel/sched/fair.c.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 0,
+  "landed_ms": 0,
+  "usd": 0.0485,
+  "turns": 9,
+  "drafted": 1,
+  "fixed": 0,
+  "files": [
+   "kernel/sched/fair.c"
+  ],
+  "passed": 6,
+  "of": 6,
+  "failed_checks": [],
+  "looks": [
+   3,
+   0
+  ],
+  "cache": 0.826,
+  "tokens": {
+   "read": 25580,
+   "write": 5366,
+   "fresh": 20,
+   "out": 822
+  },
+  "turn_ms": [
+   1828,
+   1225,
+   1547,
+   1543,
+   1586,
+   3661,
+   1121,
+   1115,
+   903
+  ],
+  "diff": "--- kernel/sched/fair.c\n+++ kernel/sched/fair.c\n@@ -81,8 +81,8 @@\n  * deadline; see update_deadline().\n  *\n- * (default: 0.70 msec * (1 + ilog(ncpus)), units: nanoseconds)\n- */\n-unsigned int sysctl_sched_base_slice\t\t\t= 700000ULL;\n-static unsigned int normalized_sysctl_sched_base_slice\t= 700000ULL;\n+ * (default: 1.5 msec * (1 + ilog(ncpus)), units: nanoseconds)\n+ */\n+unsigned int sysctl_sched_base_slice\t\t\t= 1500000ULL;\n+static unsigned int normalized_sysctl_sched_base_slice\t= 1500000ULL;\n \n __read_mostly unsigned int sysctl_sched_migration_cost\t= 500000UL;"
+ },
+ "linux/vmstat": {
+  "t": "done",
+  "text": "Changed include/linux/vm_event_item.h, mm/vmstat.c, mm/mmap.c, mm/vma.c, tools/testing/vma/include/custom.h.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 532,
+  "landed_ms": 0,
+  "usd": 0.1337,
+  "turns": 13,
+  "drafted": 7,
+  "fixed": 0,
+  "files": [
+   "include/linux/vm_event_item.h",
+   "mm/vmstat.c",
+   "mm/mmap.c",
+   "mm/vma.c",
+   "tools/testing/vma/include/custom.h"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   17,
+   0
+  ],
+  "cache": 0.849,
+  "tokens": {
+   "read": 62315,
+   "write": 11034,
+   "fresh": 28,
+   "out": 3300
+  },
+  "turn_ms": [
+   1485,
+   2089,
+   1591,
+   1329,
+   924,
+   2956,
+   3237,
+   8126,
+   7717,
+   2272,
+   1764,
+   2354,
+   1693
+  ],
+  "diff": "--- include/linux/vm_event_item.h\n+++ include/linux/vm_event_item.h\n@@ -50,4 +50,5 @@\n \t\tDROP_PAGECACHE, DROP_SLAB,\n \t\tOOM_KILL,\n+\t\tVMA_LIMIT_HIT,\n #ifdef CONFIG_NUMA_BALANCING\n \t\tNUMA_PTE_UPDATES,\n--- mm/vmstat.c\n+++ mm/vmstat.c\n@@ -1368,4 +1368,5 @@\n \t[I(DROP_SLAB)]\t\t\t\t= \"drop_slab\",\n \t[I(OOM_KILL)]\t\t\t\t= \"oom_kill\",\n+\t[I(VMA_LIMIT_HIT)]\t\t\t= \"vma_limit_hit\",\n \n #ifdef CONFIG_NUMA_BALANCING\n--- mm/mmap.c\n+++ mm/mmap.c\n@@ -379,6 +379,8 @@\n \n \t/* Too many mappings? */\n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \t/*\n--- mm/vma.c\n+++ mm/vma.c\n@@ -628,6 +628,8 @@\n \t      unsigned long addr, int new_below)\n {\n-\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count())\n+\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \treturn __split_vma(vmi, vma, addr, new_below);\n@@ -1522,4 +1524,5 @@\n \t\tif (vms->end < vms->vma->vm_end &&\n \t\t    vms->vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\t\terror = -ENOMEM;\n \t\t\tgoto map_count_exceeded;\n@@ -3241,6 +3244,8 @@\n \t\treturn -ENOMEM;\n \n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \tif (security_vm_enough_memory_mm(mm, len >> PAGE_SHIFT))\n--- tools/testing/vma/include/custom.h\n+++ tools/testing/vma/include/custom.h\n@@ -23,4 +23,7 @@\n  */\n #define pr_warn_once pr_err\n+\n+/* VM event counters are not tracked in userland tests. */\n+#define count_vm_event(x)\tdo { } while (0)\n \n struct anon_vma {"
+ },
+ "react/expire": {
+  "t": "done",
+  "text": "Changed packages/shared/ReactFeatureFlags.js, packages/shared/forks/ReactFeatureFlags.native-fb.js, packages/shared/forks/ReactFeatureFlags.native-oss.js, packages/shared/forks/ReactFeatureFlags.test-renderer.js, packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js, packages/shared/forks/ReactFeatureFlags.test-renderer.www.js and 1 more.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 0,
+  "landed_ms": 0,
+  "usd": 0.0544,
+  "turns": 9,
+  "drafted": 7,
+  "fixed": 0,
+  "files": [
+   "packages/shared/ReactFeatureFlags.js",
+   "packages/shared/forks/ReactFeatureFlags.native-fb.js",
+   "packages/shared/forks/ReactFeatureFlags.native-oss.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js",
+   "packages/shared/forks/ReactFeatureFlags.test-renderer.www.js",
+   "packages/shared/forks/ReactFeatureFlags.www-dynamic.js"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   2,
+   0
+  ],
+  "cache": 0.848,
+  "tokens": {
+   "read": 22840,
+   "write": 4078,
+   "fresh": 20,
+   "out": 1468
+  },
+  "turn_ms": [
+   1669,
+   958,
+   2029,
+   3434,
+   7230,
+   935,
+   1028,
+   966,
+   1258
+  ],
+  "diff": "--- packages/shared/ReactFeatureFlags.js\n+++ packages/shared/ReactFeatureFlags.js\n@@ -154,5 +154,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n /**\n--- packages/shared/forks/ReactFeatureFlags.native-fb.js\n+++ packages/shared/forks/ReactFeatureFlags.native-fb.js\n@@ -63,5 +63,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n export const enableYieldingBeforePassive: boolean = false;\n export const enableThrottledScheduling: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.native-oss.js\n+++ packages/shared/forks/ReactFeatureFlags.native-oss.js\n@@ -55,5 +55,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const enableYieldingBeforePassive: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.js\n@@ -40,5 +40,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const disableSchedulerTimeoutInWorkLoop: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js\n@@ -53,5 +53,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n export const enableYieldingBeforePassive = false;\n export const enableThrottledScheduling = false;\n--- packages/shared/forks/ReactFeatureFlags.test-renderer.www.js\n+++ packages/shared/forks/ReactFeatureFlags.test-renderer.www.js\n@@ -42,5 +42,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const disableSchedulerTimeoutInWorkLoop: boolean = false;\n--- packages/shared/forks/ReactFeatureFlags.www-dynamic.js\n+++ packages/shared/forks/ReactFeatureFlags.www-dynamic.js\n@@ -23,5 +23,5 @@\n export const retryLaneExpirationMs = 5000;\n export const syncLaneExpirationMs = 250;\n-export const transitionLaneExpirationMs = 5000;\n+export const transitionLaneExpirationMs = 3000;\n \n export const enableSchedulingProfiler: boolean = __VARIANT__;"
+ },
+ "react/yield": {
+  "t": "done",
+  "text": "I changed the open-source default yield interval from 5ms to 8ms and left the www (10ms) and native-fb (5ms) settings as they were. I haven't run any tests.\n\n- **Yield counting:** both places in `shouldYieldToHost` that return true now add to a count. `unstable_yieldCount` returns it and `unstable_resetYieldCount` sets it back to zero, both exported from `Scheduler.js`.\n- **Other builds:** the mock does its own counting in its `shouldYieldToHost`. The post-task build's `unstable_yieldCount` returns 0 and its reset does nothing. Native throws \"Not implemented\", the same as its other unimplemented functions.\n- **Tests:** I changed `Scheduler-test.js` and `SchedulerSetImmediate-test.js` to expect \"Yield at 8ms\". Their non-www case may still need 5ms when the native-fb flags are used, because those weren't changed.\n- **Not changed:** the post-task build has its own 5ms interval (`yieldInterval` in `SchedulerPostTask.js`) that the new default doesn't reach.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 6075,
+  "landed_ms": 1832,
+  "usd": 0.1662,
+  "turns": 15,
+  "drafted": 6,
+  "fixed": 3,
+  "files": [
+   "packages/scheduler/src/SchedulerFeatureFlags.js",
+   "packages/scheduler/src/__tests__/Scheduler-test.js",
+   "packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js",
+   "packages/scheduler/src/forks/Scheduler.js",
+   "packages/scheduler/src/forks/SchedulerPostTask.js",
+   "packages/scheduler/src/forks/SchedulerMock.js",
+   "packages/scheduler/src/forks/SchedulerNative.js"
+  ],
+  "passed": 8,
+  "of": 8,
+  "failed_checks": [],
+  "looks": [
+   13,
+   0
+  ],
+  "cache": 0.854,
+  "tokens": {
+   "read": 78942,
+   "write": 13455,
+   "fresh": 32,
+   "out": 4150
+  },
+  "turn_ms": [
+   1780,
+   1689,
+   1110,
+   4148,
+   3832,
+   4644,
+   1416,
+   1811,
+   1077,
+   5162,
+   2688,
+   2879,
+   3899,
+   5264,
+   4241
+  ],
+  "diff": "--- packages/scheduler/src/SchedulerFeatureFlags.js\n+++ packages/scheduler/src/SchedulerFeatureFlags.js\n@@ -9,5 +9,5 @@\n \n export const enableProfiling = false;\n-export const frameYieldMs = 5;\n+export const frameYieldMs = 8;\n \n export const userBlockingPriorityTimeout = 250;\n--- packages/scheduler/src/__tests__/Scheduler-test.js\n+++ packages/scheduler/src/__tests__/Scheduler-test.js\n@@ -204,5 +204,5 @@\n       gate(flags => flags.enableAlwaysYieldScheduler) ||\n       !SchedulerFeatureFlags.enableRequestPaint\n-        ? gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 5ms'))\n+        ? gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 8ms'))\n         : 'Yield at 0ms',\n       'Post Message',\n--- packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js\n+++ packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js\n@@ -172,5 +172,5 @@\n       'setImmediate Callback',\n       'Task',\n-      gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 5ms')),\n+      gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 8ms')),\n       'Set Immediate',\n     ]);\n--- packages/scheduler/src/forks/Scheduler.js\n+++ packages/scheduler/src/forks/Scheduler.js\n@@ -456,8 +456,10 @@\n let frameInterval: number = frameYieldMs;\n let startTime = -1;\n+let yieldCount = 0;\n \n function shouldYieldToHost(): boolean {\n   if (!enableAlwaysYieldScheduler && enableRequestPaint && needsPaint) {\n     // Yield now.\n+    yieldCount++;\n     return true;\n   }\n@@ -469,5 +471,14 @@\n   }\n   // Yield now.\n+  yieldCount++;\n   return true;\n+}\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -600,4 +611,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n };\n \n--- packages/scheduler/src/forks/SchedulerPostTask.js\n+++ packages/scheduler/src/forks/SchedulerPostTask.js\n@@ -236,4 +236,10 @@\n export function unstable_forceFrameRate() {}\n \n+export function unstable_yieldCount(): number {\n+  return 0;\n+}\n+\n+export function unstable_resetYieldCount(): void {}\n+\n // Currently no profiling build\n export const unstable_Profiling = null;\n--- packages/scheduler/src/forks/SchedulerMock.js\n+++ packages/scheduler/src/forks/SchedulerMock.js\n@@ -473,7 +473,18 @@\n     // We yielded at least as many values as expected. Stop flushing.\n     didStop = true;\n+    yieldCount++;\n     return true;\n   }\n   return false;\n+}\n+\n+let yieldCount = 0;\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -674,4 +685,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n   unstable_flushAllWithoutAsserting,\n   unstable_flushNumberOfYields,\n--- packages/scheduler/src/forks/SchedulerNative.js\n+++ packages/scheduler/src/forks/SchedulerNative.js\n@@ -100,4 +100,6 @@\n export const unstable_wrapCallback: any = throwNotImplemented;\n export const unstable_forceFrameRate: any = throwNotImplemented;\n+export const unstable_yieldCount: any = throwNotImplemented;\n+export const unstable_resetYieldCount: any = throwNotImplemented;\n export const unstable_Profiling: any = null;\n "
+ },
+ "electron/devtools": {
+  "t": "done",
+  "text": "I changed the starting size of the detached dev tools window to 1280\u00d7800 at position 0,0. The change is in `RegisterPrefs` in `shell/browser/ui/inspectable_web_contents.cc`, and nothing was built or tested. Because you said \"nothing else\", I set back the other two 800\u00d7600 fallbacks in that file: one fills in a missing saved width or height, the other replaces a saved size under 100 pixels.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 6711,
+  "landed_ms": 4464,
+  "usd": 0.0662,
+  "turns": 9,
+  "drafted": 6,
+  "fixed": 2,
+  "files": [
+   "shell/browser/ui/inspectable_web_contents.cc"
+  ],
+  "passed": 3,
+  "of": 3,
+  "failed_checks": [],
+  "looks": [
+   4,
+   0
+  ],
+  "cache": 0.85,
+  "tokens": {
+   "read": 25740,
+   "write": 4535,
+   "fresh": 20,
+   "out": 1915
+  },
+  "turn_ms": [
+   1775,
+   742,
+   2200,
+   3005,
+   4437,
+   4202,
+   1429,
+   4367,
+   2247
+  ],
+  "diff": "--- shell/browser/ui/inspectable_web_contents.cc\n+++ shell/browser/ui/inspectable_web_contents.cc\n@@ -378,5 +378,5 @@\n void InspectableWebContents::RegisterPrefs(PrefRegistrySimple* registry) {\n   registry->RegisterDictionaryPref(kDevToolsBoundsPref,\n-                                   RectToDictionary(gfx::Rect{0, 0, 800, 600}));\n+                                   RectToDictionary(gfx::Rect{0, 0, 1280, 800}));\n   registry->RegisterDoublePref(kDevToolsZoomPref, 0.);\n   registry->RegisterDictionaryPref(kDevToolsPreferences);"
+ },
+ "electron/cancel": {
+  "t": "done",
+  "text": "Changed lib/browser/api/dialog.ts, dev/null, docs/api/dialog.md.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 2639,
+  "landed_ms": 0,
+  "usd": 0.1058,
+  "turns": 14,
+  "drafted": 6,
+  "fixed": 0,
+  "files": [
+   "lib/browser/api/dialog.ts",
+   "dev/null",
+   "docs/api/dialog.md"
+  ],
+  "passed": 6,
+  "of": 6,
+  "failed_checks": [],
+  "looks": [
+   9,
+   0
+  ],
+  "cache": 0.886,
+  "tokens": {
+   "read": 66494,
+   "write": 8500,
+   "fresh": 34,
+   "out": 2491
+  },
+  "turn_ms": [
+   2240,
+   2121,
+   904,
+   2632,
+   1675,
+   1843,
+   3205,
+   4410,
+   3117,
+   2464,
+   6486,
+   1599,
+   1041,
+   3939
+  ],
+  "diff": "--- lib/browser/api/dialog.ts\n+++ lib/browser/api/dialog.ts\n@@ -209,6 +209,6 @@\n     cancelId = defaultId === 0 && buttons.length > 1 ? 1 : 0;\n     for (const [i, button] of buttons.entries()) {\n-      const text = button.toLowerCase();\n-      if (text === 'cancel' || text === 'no') {\n+      const text = button.trim().toLowerCase();\n+      if (text === 'cancel' || text === 'no' || text === 'dismiss' || text === 'abort') {\n         cancelId = i;\n         break;\nnew file dev/null:\n\n--- docs/api/dialog.md\n+++ docs/api/dialog.md\n@@ -305,5 +305,5 @@\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\", \"dismiss\" or \"abort\" as the\n     label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n     return value.\n@@ -370,5 +370,5 @@\n   * `textWidth` Integer (optional) _macOS_ - Custom width of the text in the message box.\n   * `cancelId` Integer (optional) - The index of the button to be used to cancel the dialog, via\n-    the `Esc` key. By default this is assigned to the first button with \"cancel\" or \"no\" as the\n+    the `Esc` key. By default this is assigned to the first button with \"cancel\", \"no\", \"dismiss\" or \"abort\" as the\n     label. If no such labeled buttons exist and this option is not set, `0` will be used as the\n     return value."
+ },
+ "quantlib/sora": {
+  "t": "done",
+  "text": "I added the SORA overnight index (class `Sora`) in new files `ql/indexes/ibor/sora.hpp` and `sora.cpp`, modelled on the other overnight indexes. It's named \"SORA\", with zero fixing days, Singapore dollar, the Singapore (SGX) calendar, Actual/365 Fixed and an optional forwarding curve handle. It's included from `ql/indexes/ibor/all.hpp` and registered in `Makefile.am`, `ql/CMakeLists.txt`, `QuantLib.vcxproj` and `QuantLib.vcxproj.filters`, the same places KOFR is listed. Nothing has been built or tested yet.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 3411,
+  "landed_ms": 0,
+  "usd": 0.1617,
+  "turns": 8,
+  "drafted": 11,
+  "fixed": 0,
+  "files": [
+   "ql/indexes/ibor/sora.hpp",
+   "ql/indexes/ibor/sora.cpp",
+   "ql/indexes/ibor/Makefile.am",
+   "ql/indexes/ibor/all.hpp",
+   "ql/CMakeLists.txt",
+   "QuantLib.vcxproj",
+   "QuantLib.vcxproj.filters"
+  ],
+  "passed": 7,
+  "of": 7,
+  "failed_checks": [],
+  "looks": [
+   8,
+   1
+  ],
+  "cache": 0.782,
+  "tokens": {
+   "read": 53291,
+   "write": 14813,
+   "fresh": 22,
+   "out": 3844
+  },
+  "turn_ms": [
+   1679,
+   2142,
+   10602,
+   11543,
+   870,
+   1047,
+   1668,
+   2826
+  ],
+  "diff": "new file ql/indexes/ibor/sora.hpp:\n/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- */\n\n/*\n This file is part of QuantLib, a free-software/open-source library\n for financial quantitative analysts and developers - http://quantlib.org/\n\n QuantLib is free software: you can redistribute it and/or modify it\n under the terms of the QuantLib license.  You should have received a\n copy of the license along with this program; if not, please email\n <quantlib-dev@lists.sf.net>. The license is also available online at\n <https://www.quantlib.org/license.shtml>.\n\n This program is distributed in the hope that it will be useful, but WITHOUT\n ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS\n FOR A PARTICULAR PURPOSE.  See the license for more details.\n*/\n\n/*! \\file sora.hpp\n    \\brief %Sora index\n*/\n\n#ifndef quantlib_sora_hpp\n#define quantlib_sora_hpp\n\n#include <ql/indexes/iborindex.hpp>\n\nnamespace QuantLib {\n\n    //! %Sora (Singapore Overnight Rate Average) rate.\n    class Sora : public OvernightIndex {\n      public:\n        explicit Sora(const Handle<YieldTermStructure>& h = {});\n    };\n\n}\n\n#endif\n\nnew file ql/indexes/ibor/sora.cpp:\n/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- */\n\n/*\n This file is part of QuantLib, a free-software/open-source library\n for financial quantitative analysts and developers - http://quantlib.org/\n\n QuantLib is free software: you can redistribute it and/or modify it\n under the terms of the QuantLib license.  You should have received a\n copy of the license along with this program; if not, please email\n <quantlib-dev@lists.sf.net>. The license is also available online at\n <https://www.quantlib.org/license.shtml>.\n\n This program is distributed in the hope that it will be useful, but WITHOUT\n ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS\n FOR A PARTICULAR PURPOSE.  See the license for more details.\n*/\n\n#include <ql/indexes/ibor/sora.hpp>\n#include <ql/time/calendars/singapore.hpp>\n#include <ql/time/daycounters/actual365fixed.hpp>\n#include <ql/currencies/asia.hpp>\n\nnamespace QuantLib {\n\n    Sora::Sora(const Handle<YieldTermStructure>& h)\n    : OvernightIndex(\"SORA\", 0, SGDCurrency(),\n                     Singapore(Singapore::SGX),\n                     Actual365Fixed(), h) {}\n\n}\n\n--- ql/indexes/ibor/Makefile.am\n+++ ql/indexes/ibor/Makefile.am\n@@ -40,4 +40,5 @@\n     sofr.hpp \\\n     sonia.hpp \\\n+    sora.hpp \\\n     swestr.hpp \\\n     tibor.hpp \\\n@@ -67,4 +68,5 @@\n     sofr.cpp \\\n     sonia.cpp \\\n+    sora.cpp \\\n     zaronia.cpp\n \n--- ql/indexes/ibor/all.hpp\n+++ ql/indexes/ibor/all.hpp\n@@ -37,4 +37,5 @@\n #include <ql/indexes/ibor/sofr.hpp>\n #include <ql/indexes/ibor/sonia.hpp>\n+#include <ql/indexes/ibor/sora.hpp>\n #include <ql/indexes/ibor/swestr.hpp>\n #include <ql/indexes/ibor/tibor.hpp>\n--- ql/CMakeLists.txt\n+++ ql/CMakeLists.txt\n@@ -231,4 +231,5 @@\n     indexes/ibor/sofr.cpp\n     indexes/ibor/sonia.cpp\n+    indexes/ibor/sora.cpp\n     indexes/ibor/zaronia.cpp\n     indexes/iborindex.cpp\n@@ -1322,4 +1323,5 @@\n     indexes/ibor/sofr.hpp\n     indexes/ibor/sonia.hpp\n+    indexes/ibor/sora.hpp\n     indexes/ibor/swestr.hpp\n     indexes/ibor/thbfix.hpp\n--- QuantLib.vcxproj\n+++ QuantLib.vcxproj\n@@ -853,4 +853,5 @@\n     <ClInclude Include=\"ql\\indexes\\ibor\\sofr.hpp\" />\n     <ClInclude Include=\"ql\\indexes\\ibor\\sonia.hpp\" />\n+    <ClInclude Include=\"ql\\indexes\\ibor\\sora.hpp\" />\n     <ClInclude Include=\"ql\\indexes\\ibor\\swestr.hpp\" />\n     <ClInclude Include=\"ql\\indexes\\ibor\\thbfix.hpp\" />\n@@ -2198,4 +2199,5 @@\n     <ClCompile Include=\"ql\\indexes\\ibor\\sofr.cpp\" />\n     <ClCompile Include=\"ql\\indexes\\ibor\\sonia.cpp\" />\n+    <ClCompile Include=\"ql\\indexes\\ibor\\sora.cpp\" />\n     <ClCompile Include=\"ql\\indexes\\iborindex.cpp\" />\n     <ClCompile Include=\"ql\\indexes\\ibor\\zaronia.cpp\" />\n--- QuantLib.vcxproj.filters\n+++ QuantLib.vcxproj.filters\n@@ -713,4 +713,7 @@\n     </ClInclude>\n     <ClInclude Include=\"ql\\indexes\\ibor\\sonia.hpp\">\n+      <Filter>indexes\\ibor</Filter>\n+    </ClInclude>\n+    <ClInclude Include=\"ql\\indexes\\ibor\\sora.hpp\">\n       <Filter>indexes\\ibor</Filter>\n     </ClInclude>\n@@ -4845,4 +4848,7 @@\n       <Filter>indexes\\ibor</Filter>\n     </ClCompile>\n+    <ClCompile Include=\"ql\\indexes\\ibor\\sora.cpp\">\n+      <Filter>indexes\\ibor</Filter>\n+    </ClCompile>\n     <ClCompile Include=\"ql\\indexes\\ibor\\zaronia.cpp\">\n       <Filter>indexes\\ibor</Filter>",
+  "runs": true,
+  "run_line": "SORAON Actual/365 (Fixed)"
+ },
+ "quantlib/maxvol": {
+  "t": "done",
+  "text": "I raised the default upper bound on the implied volatility search from 4.0 to 10.0 on vanilla, barrier, double barrier, soft barrier, caps and floors, swaptions, inflation caps, the CDS option and the irregular swaption. Nothing has been compiled or run. The lower bound, accuracy and evaluation count are unchanged, and I didn't touch the calibration helper. The callable bond's method has no default, so I left it alone.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 14190,
+  "landed_ms": 10534,
+  "usd": 0.0976,
+  "turns": 9,
+  "drafted": 0,
+  "fixed": 11,
+  "files": [
+   "ql/instruments/vanillaoption.hpp",
+   "ql/instruments/barrieroption.hpp",
+   "ql/instruments/doublebarrieroption.hpp",
+   "ql/instruments/softbarrieroption.hpp",
+   "ql/instruments/capfloor.hpp",
+   "ql/instruments/swaption.hpp",
+   "ql/instruments/inflationcapfloor.hpp",
+   "ql/experimental/credit/cdsoption.hpp",
+   "ql/experimental/swaptions/irregularswaption.hpp"
+  ],
+  "passed": 4,
+  "of": 4,
+  "failed_checks": [],
+  "looks": [
+   4,
+   2
+  ],
+  "cache": 0.731,
+  "tokens": {
+   "read": 23889,
+   "write": 8772,
+   "fresh": 22,
+   "out": 2446
+  },
+  "turn_ms": [
+   1417,
+   2728,
+   2024,
+   1326,
+   1443,
+   1557,
+   3599,
+   11831,
+   3475
+  ],
+  "diff": "--- ql/instruments/vanillaoption.hpp\n+++ ql/instruments/vanillaoption.hpp\n@@ -66,5 +66,5 @@\n              Size maxEvaluations = 100,\n              Volatility minVol = 1.0e-7,\n-             Volatility maxVol = 4.0) const;\n+             Volatility maxVol = 10.0) const;\n \n         Volatility impliedVolatility(\n@@ -75,5 +75,5 @@\n              Size maxEvaluations = 100,\n              Volatility minVol = 1.0e-7,\n-             Volatility maxVol = 4.0) const;\n+             Volatility maxVol = 10.0) const;\n         //@}\n     };\n--- ql/instruments/barrieroption.hpp\n+++ ql/instruments/barrieroption.hpp\n@@ -62,5 +62,5 @@\n              Size maxEvaluations = 100,\n              Volatility minVol = 1.0e-7,\n-             Volatility maxVol = 4.0) const;\n+             Volatility maxVol = 10.0) const;\n         Volatility impliedVolatility(\n              Real price,\n@@ -70,5 +70,5 @@\n              Size maxEvaluations = 100,\n              Volatility minVol = 1.0e-7,\n-             Volatility maxVol = 4.0) const;\n+             Volatility maxVol = 10.0) const;\n         //@}\n       protected:\n--- ql/instruments/doublebarrieroption.hpp\n+++ ql/instruments/doublebarrieroption.hpp\n@@ -58,5 +58,5 @@\n              Size maxEvaluations = 100,\n              Volatility minVol = 1.0e-7,\n-             Volatility maxVol = 4.0) const;\n+             Volatility maxVol = 10.0) const;\n       protected:\n         // arguments\n--- ql/instruments/softbarrieroption.hpp\n+++ ql/instruments/softbarrieroption.hpp\n@@ -58,5 +58,5 @@\n              Size maxEvaluations = 100,\n              Volatility minVol = 1e-6, // 0 vol values can make the soft barrier formula produce NaN results\n-             Volatility maxVol = 4.0) const;\n+             Volatility maxVol = 10.0) const;\n \n       private:\n--- ql/instruments/capfloor.hpp\n+++ ql/instruments/capfloor.hpp\n@@ -94,5 +94,5 @@\n                                  Natural maxEvaluations = 100,\n                                  Volatility minVol = 1.0e-7,\n-                                 Volatility maxVol = 4.0,\n+                                 Volatility maxVol = 10.0,\n                                  VolatilityType type = ShiftedLognormal,\n                                  Real displacement = 0.0) const;\n--- ql/instruments/swaption.hpp\n+++ ql/instruments/swaption.hpp\n@@ -124,5 +124,5 @@\n                               Natural maxEvaluations = 100,\n                               Volatility minVol = 1.0e-7,\n-                              Volatility maxVol = 4.0,\n+                              Volatility maxVol = 10.0,\n                               VolatilityType type = ShiftedLognormal,\n                               Real displacement = 0.0,\n--- ql/instruments/inflationcapfloor.hpp\n+++ ql/instruments/inflationcapfloor.hpp\n@@ -90,5 +90,5 @@\n                             Natural maxEvaluations = 100,\n                             Volatility minVol = 1.0e-7,\n-                            Volatility maxVol = 4.0) const;\n+                            Volatility maxVol = 10.0) const;\n       private:\n         Type type_;\n--- ql/experimental/credit/cdsoption.hpp\n+++ ql/experimental/credit/cdsoption.hpp\n@@ -73,5 +73,5 @@\n                               Size maxEvaluations = 100,\n                               Volatility minVol = 1.0e-7,\n-                              Volatility maxVol = 4.0) const;\n+                              Volatility maxVol = 10.0) const;\n         //@}\n \n--- ql/experimental/swaptions/irregularswaption.hpp\n+++ ql/experimental/swaptions/irregularswaption.hpp\n@@ -73,5 +73,5 @@\n                               Natural maxEvaluations = 100,\n                               Volatility minVol = 1.0e-7,\n-                              Volatility maxVol = 4.0) const;\n+                              Volatility maxVol = 10.0) const;\n       private:\n         // arguments",
+  "runs": true,
+  "run_line": "implied vol 6.00001"
+ },
+ "quantlib/currency": {
+  "t": "done",
+  "text": "Changed ql/currencies/asia.cpp, ql/currencies/asia.hpp.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 1,
+  "landed_ms": 0,
+  "usd": 0.0434,
+  "turns": 7,
+  "drafted": 2,
+  "fixed": 0,
+  "files": [
+   "ql/currencies/asia.cpp",
+   "ql/currencies/asia.hpp"
+  ],
+  "passed": 4,
+  "of": 4,
+  "failed_checks": [],
+  "looks": [
+   5,
+   0
+  ],
+  "cache": 0.824,
+  "tokens": {
+   "read": 16906,
+   "write": 3584,
+   "fresh": 16,
+   "out": 1104
+  },
+  "turn_ms": [
+   2634,
+   1750,
+   1891,
+   1275,
+   4628,
+   2907,
+   941
+  ],
+  "diff": "--- ql/currencies/asia.cpp\n+++ ql/currencies/asia.cpp\n@@ -136,4 +136,13 @@\n     }\n \n+    // Mongolian tugrik\n+    /* The ISO three-letter code is MNT; the numeric code is 496.\n+       It is divided in 100 mongo.\n+    */\n+    MNTCurrency::MNTCurrency() {\n+        static auto mntData = ext::make_shared<Data>(\"Mongolian tugrik\", \"MNT\", 496, \"MNT\", \"\", 100, Rounding());\n+        data_ = mntData;\n+    }\n+\n     // Malaysian Ringgit\n     /* The ISO three-letter code is MYR; the numeric code is 458.\n--- ql/currencies/asia.hpp\n+++ ql/currencies/asia.hpp\n@@ -159,4 +159,15 @@\n     };\n \n+    //! Mongolian tugrik\n+    /*! The ISO three-letter code is MNT; the numeric code is 496.\n+        It is divided in 100 mongo.\n+\n+        \\ingroup currencies\n+    */\n+    class MNTCurrency : public Currency {\n+      public:\n+        MNTCurrency();\n+    };\n+\n     //! Malaysian Ringgit\n     /*! The ISO three-letter code is MYR; the numeric code is 458.",
+  "runs": true,
+  "run_line": "Mongolian tugrik"
+ },
+ "quantlib/holiday": {
+  "t": "done",
+  "text": "I made 14 August 2026 a one-off holiday in `southkorea.cpp`, next to the other special temporary holidays, with the comment \"temporary public holiday\". The stock exchange calendar checks the settlement calendar first, so this one line covers both. I added the date to both Korean expected holiday lists in `test-suite/calendars.cpp`, but haven't run the tests.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 3703,
+  "landed_ms": 1611,
+  "usd": 0.0946,
+  "turns": 11,
+  "drafted": 3,
+  "fixed": 1,
+  "files": [
+   "ql/time/calendars/southkorea.cpp",
+   "test-suite/calendars.cpp"
+  ],
+  "passed": 3,
+  "of": 3,
+  "failed_checks": [],
+  "looks": [
+   6,
+   1
+  ],
+  "cache": 0.881,
+  "tokens": {
+   "read": 60398,
+   "write": 8098,
+   "fresh": 28,
+   "out": 2095
+  },
+  "turn_ms": [
+   2859,
+   2400,
+   2970,
+   2658,
+   3348,
+   2561,
+   1100,
+   1012,
+   897,
+   2904,
+   2060
+  ],
+  "diff": "--- ql/time/calendars/southkorea.cpp\n+++ ql/time/calendars/southkorea.cpp\n@@ -212,4 +212,5 @@\n             || (d == 1 && m == October && y == 2024)\n             || (d == 27 && m == January && y == 2025)\n+            || (d == 14 && m == August && y == 2026) // temporary public holiday\n \n             // Harvest Moon Day\n--- test-suite/calendars.cpp\n+++ test-suite/calendars.cpp\n@@ -2098,4 +2098,5 @@\n         {3, June, 2026}, // local election\n         {17, July, 2026}, // Constitution Day\n+        {14, August, 2026}, // temporary public holiday\n         {17, August, 2026},\n         {24, September, 2026},\n@@ -2805,4 +2806,5 @@\n         {3, June, 2026}, // local election\n         {17, July, 2026}, // Constitution Day\n+        {14, August, 2026}, // temporary public holiday\n         {17, August, 2026},\n         {24, September, 2026},",
+  "runs": true,
+  "run_line": "holidays in 2026: 17"
+ },
+ "quantlib/evals": {
+  "t": "done",
+  "text": "I changed `MAX_FUNCTION_EVALUATIONS` in `ql/math/solver1d.hpp` from 100 to 250, which raises the default for the 1-D solvers and the iterative bootstrap. Nothing else in the code hard-codes 100 as that shared default. The other 100s are separate defaults on specific instruments (bond, swaption, cap/floor and similar) and two explicit limits (`saddlepointlossmodel.hpp`, line 867, and some tests), so I left them alone. Nothing was compiled or run.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 5912,
+  "landed_ms": 0,
+  "usd": 0.0551,
+  "turns": 8,
+  "drafted": 1,
+  "fixed": 0,
+  "files": [
+   "ql/math/solver1d.hpp"
+  ],
+  "passed": 2,
+  "of": 2,
+  "failed_checks": [],
+  "looks": [
+   2,
+   2
+  ],
+  "cache": 0.805,
+  "tokens": {
+   "read": 26839,
+   "write": 6484,
+   "fresh": 20,
+   "out": 861
+  },
+  "turn_ms": [
+   1647,
+   3478,
+   1692,
+   2961,
+   1048,
+   2529,
+   2015,
+   2439
+  ],
+  "diff": "--- ql/math/solver1d.hpp\n+++ ql/math/solver1d.hpp\n@@ -34,5 +34,5 @@\n namespace QuantLib {\n \n-    #define MAX_FUNCTION_EVALUATIONS 100\n+    #define MAX_FUNCTION_EVALUATIONS 250\n \n     //! Base class for 1-D solvers",
+  "runs": true,
+  "run_line": "Brent used 11 evaluations, cap 250"
+ },
+ "quantlib/speed": {
+  "t": "done",
+  "text": "I added `BlackCalculator::speed(Real spot)`, which gives the third derivative of the option value with respect to spot. It uses a closed form and is documented in the header like `gamma`. I haven't compiled it or checked it against a gamma bump yet, but the formula is the exact spot derivative of what `gamma(spot)` returns, so the two should agree. The existing Greeks are unchanged.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 3105,
+  "landed_ms": 979,
+  "usd": 0.0847,
+  "turns": 6,
+  "drafted": 0,
+  "fixed": 2,
+  "files": [
+   "ql/pricingengines/blackcalculator.cpp",
+   "ql/pricingengines/blackcalculator.hpp"
+  ],
+  "passed": 4,
+  "of": 4,
+  "failed_checks": [],
+  "looks": [
+   3,
+   0
+  ],
+  "cache": 0.693,
+  "tokens": {
+   "read": 17644,
+   "write": 7801,
+   "fresh": 14,
+   "out": 2105
+  },
+  "turn_ms": [
+   1852,
+   847,
+   1332,
+   2469,
+   12772,
+   2125
+  ],
+  "diff": "--- ql/pricingengines/blackcalculator.cpp\n+++ ql/pricingengines/blackcalculator.cpp\n@@ -337,4 +337,36 @@\n     }\n \n+    Real BlackCalculator::speed(Real spot) const {\n+\n+        QL_REQUIRE(spot > 0.0, \"positive spot value required: \" <<\n+                   spot << \" not allowed\");\n+\n+        // Handle zero volatility case\n+        if (stdDev_ <= QL_EPSILON) {\n+            return 0.0;\n+        }\n+\n+        Real DforwardDs = forward_ / spot;\n+\n+        Real temp = stdDev_*spot;\n+        Real DalphaDs = DalphaDd1_/temp;\n+        Real DbetaDs  = DbetaDd2_/temp;\n+\n+        Real D2alphaDs2 = - DalphaDs/spot*(1+d1_/stdDev_);\n+        Real D2betaDs2  = - DbetaDs /spot*(1+d2_/stdDev_);\n+\n+        Real D3alphaDs3 = - D2alphaDs2/spot*(1+d1_/stdDev_)\n+                          + DalphaDs/(spot*spot)*(1+d1_/stdDev_)\n+                          - DalphaDs/(spot*spot*stdDev_*stdDev_);\n+        Real D3betaDs3  = - D2betaDs2/spot*(1+d2_/stdDev_)\n+                          + DbetaDs/(spot*spot)*(1+d2_/stdDev_)\n+                          - DbetaDs/(spot*spot*stdDev_*stdDev_);\n+\n+        Real temp2 = D3alphaDs3 * forward_ + 3.0 * D2alphaDs2 * DforwardDs\n+                      +D3betaDs3  * x_       + 3.0 * D2betaDs2  * DxDs_;\n+\n+        return discount_ * temp2;\n+    }\n+\n     Real BlackCalculator::gammaForward() const {\n \n--- ql/pricingengines/blackcalculator.hpp\n+++ ql/pricingengines/blackcalculator.hpp\n@@ -66,4 +66,7 @@\n             underlying spot price. */\n         virtual Real gamma(Real spot) const;\n+        /*! Third order derivative with respect to change in the\n+            underlying spot price. */\n+        virtual Real speed(Real spot) const;\n \n         /*! Sensitivity to time to maturity. */",
+  "runs": true,
+  "run_line": "speed -0.00207912 bumped gamma -0.00207912"
+ }
+}

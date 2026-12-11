@@ -1,0 +1,24 @@
+{
+ "electron/devtools/explore": {
+  "usd": 0.0749,
+  "turns": 9,
+  "wait": 4.2,
+  "typing": 30,
+  "after": [
+   2.6,
+   1.6
+  ],
+  "searching": 0.2,
+  "looked_before": 3,
+  "looked_after": 0,
+  "edits": 1,
+  "drafted": 0,
+  "passed": 3,
+  "of": 3,
+  "failed": [],
+  "files": [
+   "shell/browser/ui/inspectable_web_contents.cc"
+  ],
+  "diff": "diff --git a/shell/browser/ui/inspectable_web_contents.cc b/shell/browser/ui/inspectable_web_contents.cc\nindex aba90e8..0616214 100644\n--- a/shell/browser/ui/inspectable_web_contents.cc\n+++ b/shell/browser/ui/inspectable_web_contents.cc\n@@ -377,7 +377,7 @@ InspectableWebContents* InspectableWebContents::FromDevToolsWebContents(\n // static\n void InspectableWebContents::RegisterPrefs(PrefRegistrySimple* registry) {\n   registry->RegisterDictionaryPref(kDevToolsBoundsPref,\n-                                   RectToDictionary(gfx::Rect{0, 0, 800, 600}));\n+                                   RectToDictionary(gfx::Rect{0, 0, 1280, 800}));\n   registry->RegisterDoublePref(kDevToolsZoomPref, 0.);\n   registry->RegisterDictionaryPref(kDevToolsPreferences);\n }\n"
+ }
+}

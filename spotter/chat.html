@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skis Live</title>
+<style>
+  :root { --bg: #10151a; --panel: #151b22; --line: #232c36; --ink: #d6dde4; --dim: #77838f; --faint: #4a5561; --ice: #86c8dc; --green: #86cf98; --red: #e58383; --yellow: #d9c27a;
+          --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.6 var(--mono); -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  ::selection { background: #86c8dc40; }
+  .col { width: 100%; max-width: 900px; margin: 0 auto; padding: 0 22px; }
+  /* header */
+  #head { flex: none; border-bottom: 1px solid var(--line); }
+  #head .col { display: flex; align-items: center; gap: 10px; height: 38px; color: var(--dim); white-space: nowrap; }
+  #head b { color: var(--ink); font-weight: 600; } #head .sep { color: var(--faint); }
+  #hdir { overflow: hidden; text-overflow: ellipsis; } #hmodel { margin-left: auto; color: var(--faint); }
+  .logo { width: 16px; height: 14px; flex: none; }
+  /* transcript */
+  #scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #log { padding-top: 18px; padding-bottom: 10px; }
+  .hint { color: var(--faint); padding: 2px 0 10px; }
+  .u { display: flex; gap: 10px; margin-top: 18px; } .u:first-child { margin-top: 0; }
+  .u .tx { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); min-width: 0; }
+  .mk { flex: none; width: 10px; height: 1.6em; position: relative; }
+  .mk.you::before { content: ""; position: absolute; left: 0; top: .52em; width: 6px; height: 6px; border-right: 1.5px solid var(--ice); border-top: 1.5px solid var(--ice); transform: rotate(45deg); }
+  .a { margin: 6px 0 0 20px; padding-left: 12px; border-left: 1px solid var(--line); min-width: 0; }
+  .ln { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .ln .nm { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ln.tog { cursor: pointer; } .ln.tog:hover .nm { color: var(--ink); }
+  .ln .v { flex: none; width: 5ch; color: var(--faint); }
+  .tw { flex: none; width: 7px; height: 7px; position: relative; align-self: center; }
+  .tw::before { content: ""; position: absolute; left: 0; top: 1px; border: 3.5px solid transparent; border-left: 5px solid var(--faint); border-right: 0; transition: transform .12s; transform-origin: 2.5px 3.5px; }
+  .open > .tw::before { transform: rotate(90deg); }
+  .ed .nm { color: var(--ink); } .plus { color: var(--green); flex: none; } .minus { color: var(--red); flex: none; } .tag { color: var(--faint); flex: none; }
+  .st { flex: none; margin-left: auto; color: var(--faint); display: flex; align-items: center; gap: 6px; padding-left: 10px; }
+  .st.ok { color: var(--green); } .st.ok::before { content: ""; width: 7px; height: 4px; border-left: 1.5px solid var(--green); border-bottom: 1.5px solid var(--green); transform: rotate(-45deg) translateY(-1px); }
+  .sub { margin: 2px 0 4px 15px; } .sub .ln { color: var(--faint); }
+  .diff { margin: 4px 0 8px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; max-height: 280px; overflow: auto; font-size: 12px; line-height: 1.5; padding: 6px 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .diff pre { margin: 0; font: inherit; display: inline-block; min-width: 100%; }
+  .diff span { display: block; padding: 0 10px; white-space: pre; color: #9aa6b2; }
+  .diff .p { color: var(--green); background: #86cf9814; } .diff .m { color: var(--red); background: #e5838314; } .diff .h { color: var(--ice); opacity: .75; } .diff .f { color: var(--faint); }
+  .say { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+  .err { color: var(--red); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+  .foot, .note { color: var(--faint); margin-top: 4px; }
+  /* a check that ran after landing, your own edits kept, undo */
+  .sp { flex: none; width: 7px; } .ln.warn { color: var(--yellow); } .ln.no .nm, .ln.no.tog:hover .nm { color: var(--red); }
+  .ck.ok::before { content: ""; flex: none; width: 7px; height: 4px; align-self: center; border-left: 1.5px solid var(--green); border-bottom: 1.5px solid var(--green); transform: rotate(-45deg) translateY(-1px); opacity: .8; }
+  .out { margin: 4px 0 8px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; max-height: 200px; overflow: auto; font-size: 12px; line-height: 1.5; padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: #9aa6b2; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .ed.un .nm { color: var(--faint); text-decoration: line-through; } .ed.un .plus, .ed.un .minus { color: var(--faint); } .st.warn { color: var(--yellow); }
+  .lnk { cursor: pointer; color: var(--dim); } .lnk:hover { color: var(--ink); text-decoration: underline; }
+  #hcheck { color: var(--faint); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  /* bottom: live area + input */
+  #dock { flex: none; border-top: 1px solid var(--line); background: var(--bg); }
+  #live { max-height: 30vh; overflow-y: auto; padding-top: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } #live:empty { display: none; }
+  #live .ln, #live .err { animation: in .18s ease; } @keyframes in { from { opacity: 0; } }
+  #row { display: flex; gap: 10px; align-items: flex-start; padding-top: 10px; padding-bottom: 6px; }
+  #in { flex: 1 1 auto; min-width: 0; background: transparent; color: var(--ink); border: 0; outline: 0; resize: none; font: inherit; padding: 0; margin: 0; max-height: 34vh; overflow-y: auto; caret-color: var(--ice); }
+  #in::placeholder { color: var(--faint); }
+  #state { flex: none; color: var(--faint); white-space: nowrap; min-width: 15ch; text-align: right; transition: color .3s; } #state.ready { color: var(--green); }
+  #keys { color: var(--faint); font-size: 11px; padding-bottom: 10px; padding-left: 42px; opacity: .8; }
+  /* folder field */
+  #gate { padding-top: 22vh; display: none; } body.gate #gate { display: block; } body.gate #dock, body.gate #log { display: none; }
+  #gate label { display: block; color: var(--dim); margin-bottom: 8px; }
+  #gate .box { display: flex; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  #dir { flex: 1; background: transparent; border: 0; outline: 0; color: var(--ink); font: inherit; caret-color: var(--ice); } #dir::placeholder { color: var(--faint); }
+  #gerr { color: var(--red); margin-top: 10px; min-height: 1.6em; }
+</style>
+<div id="head"><div class="col">
+  <svg class="logo" viewBox="0 0 16 14" aria-hidden="true"><path d="M2 13 L8.5 1.5 M7.5 13 L14 1.5" stroke="#86c8dc" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+  <b>Skis Live</b><span class="sep" id="hsep" hidden>/</span><span id="hdir"></span><span id="hcheck" hidden></span><span id="hmodel"></span>
+</div></div>
+<div id="scroll">
+  <div class="col" id="gate"><label for="dir">folder</label><div class="box"><span class="mk you"></span><input id="dir" placeholder="/absolute/path/to/a/project" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div id="gerr"></div></div>
+  <div class="col" id="log"></div>
+</div>
+<div id="dock">
+  <div class="col" id="live"></div>
+  <div class="col" id="row"><span class="mk you"></span><textarea id="in" rows="1" placeholder="say what to change" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><span id="state"></span></div>
+  <div class="col" id="keys">enter send · shift+enter line · esc never mind · ctrl/cmd+z undo · ctrl/cmd+k clear</div>
+</div>
+<script>
+(() => {
+  "use strict";
+  // Skis Live: a chat on spotter/live.py. Everything goes to the same-origin /live/* endpoints and nowhere else.
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  const inp = $("in"), log = $("log"), live = $("live"), scroll = $("scroll"), state = $("state");
+  const DEBOUNCE = 120, PAUSE = 1200, QUIET = 900;
+  let sid = null, after = 0, epoch = 0, dir = (q.get("dir") || "").trim(), model = q.get("model") || "", check = (q.get("check") || "").trim();
+  let last = null, lastFail = "";             // last: the newest finished request that changed files, while it can still be undone
+  let cur = fresh(""), flying = [];            // cur: what is being typed; flying: entered, waiting for `done` (first = the engine's current one)
+  let chain = Promise.resolve(), tType = 0, tPause = 0, tState = 0, lastSent = null, lastEv = "", lastEvAt = 0;
+
+  function fresh(text) { return { text, looks: [], edits: [], turns: [], errs: [], heard: 0, applied: false, done: null, open: false, el: null, sent: false }; }
+  const words = t => (t.trim().match(/\S+/g) || []).length;
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  async function post(path, body) {
+    let r; try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); }
+    catch (e) { return { error: "offline" }; }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!j || typeof j !== "object") return { error: "the server answered " + r.status };
+    if (!r.ok && !j.error) j.error = "the server answered " + r.status;      // a refusal (403: not a page from this machine) is shown, not swallowed
+    return j;
+  }
+  const queue = fn => (chain = chain.then(fn, fn));          // typed and enter reach the engine in the order they happened
+
+  // ---- keeping the transcript at the bottom unless the reader went up
+  function stick(fn) { const at = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 48; fn(); if (at) scroll.scrollTop = scroll.scrollHeight; }
+
+  // ---- lines
+  function lookLine(l) {
+    const d = el("div", "ln"); d.append(el("span", "v", l.tool), el("span", "nm", l.arg));
+    if (l.tool !== "read") d.append(el("span", "tag", "· " + l.n));
+    return d;
+  }
+  function diffBox(text) {
+    const box = el("div", "diff"), pre = el("pre");
+    for (const line of String(text || "").split("\n")) {
+      const c = line.startsWith("+++") || line.startsWith("---") ? "f" : line[0] === "+" ? "p" : line[0] === "-" ? "m" : line.startsWith("@@") ? "h" : "";
+      pre.append(el("span", c, line || " "));
+    }
+    box.append(pre); return box;
+  }
+  function editLine(e, verb, redraw, mark) {
+    const wrap = document.createDocumentFragment(), d = el("div", "ln ed tog" + (e.open ? " open" : ""));
+    d.append(el("span", "tw"));
+    if (verb) d.append(el("span", "tag", verb));
+    d.append(el("span", "nm", e.path), el("span", "plus", "+" + e.add), el("span", "minus", "−" + e.rem));
+    if (e.new) d.append(el("span", "tag", "new"));
+    if (mark) d.append(el("span", "st" + (mark === "landed" ? " ok" : mark === "not written" ? " warn" : ""), mark));
+    if (mark === "undone") d.classList.add("un");
+    d.onclick = () => { e.open = !e.open; redraw(); };
+    wrap.append(d); if (e.open) wrap.append(diffBox(e.diff));
+    return wrap;
+  }
+  function noteLine(x, redraw) {                               // among the edits: a check that ran, a file merged with your own edit or left alone
+    const wrap = document.createDocumentFragment(), more = x.k === "check" && !x.ok && x.out;
+    const d = el("div", "ln" + (x.k === "check" ? " ck " + (x.ok ? "ok" : "no") : x.k === "conflict" ? " warn" : "") + (more ? " tog" + (x.open ? " open" : "") : ""));
+    if (more) d.append(el("span", "tw")); else if (!(x.k === "check" && x.ok)) d.append(el("span", "sp"));
+    d.append(el("span", "nm", x.text));
+    if (more) d.onclick = () => { x.open = !x.open; redraw(); };
+    wrap.append(d); if (more && x.open) wrap.append(el("div", "out", x.out));
+    return wrap;
+  }
+  function summary(looks) {
+    const n = k => looks.filter(l => l.tool === k).length, files = new Set(looks.filter(l => l.tool === "read").map(l => l.arg.replace(/:\d+-\d+$/, ""))).size, g = n("grep"), ls = n("list"), out = [];
+    if (files) out.push("read " + files + (files === 1 ? " file" : " files"));
+    if (g) out.push(g + (g === 1 ? " search" : " searches"));
+    if (ls) out.push(ls + (ls === 1 ? " listing" : " listings"));
+    return out.join(", ");
+  }
+
+  // ---- the working area above the input: what the agent does while the request is still being typed
+  function drawLive() {
+    live.textContent = "";
+    for (const x of cur.items || []) live.append(x.look ? lookLine(x.look) : x.err ? el("div", "err", x.err) : editLine(x.edit, "drafted", drawLive));
+    live.scrollTop = live.scrollHeight;
+  }
+
+  // ---- one request in the transcript
+  function drawEntry(r) {
+    if (!r.el) return;
+    stick(() => {
+      const a = r.el; a.textContent = "";
+      if (r.looks.length) {
+        const s = el("div", "ln tog" + (r.open ? " open" : "")); s.append(el("span", "tw"), el("span", "nm", summary(r.looks)));
+        s.onclick = () => { r.open = !r.open; drawEntry(r); }; a.append(s);
+        if (r.open) { const sub = el("div", "sub"); r.looks.forEach(l => sub.append(lookLine(l))); a.append(sub); }
+      }
+      for (const e of r.edits) a.append(e.k ? noteLine(e, () => drawEntry(r)) : editLine(e, "", () => drawEntry(r), e.undone ? "undone" : e.skip ? "not written" : !e.draft || r.applied ? "landed" : "draft"));
+      if (r.done && r.done.text) a.append(el("div", "say", r.done.text));
+      for (const t of r.errs) a.append(el("div", "err", t));
+      if (r.done && r.done.failed && !r.errs.length) a.append(el("div", "err", "failed"));
+      if (r.done) {
+        const d = r.done, ms = d.landed_ms > 0 ? d.landed_ms : d.wait_ms, sum = k => r.turns.reduce((n, t) => n + (t[k] || 0), 0), all = sum("read") + sum("write") + sum("fresh");
+        const parts = [(r.edits.length ? "landed in " : "answered in ") + (ms / 1000).toFixed(1) + " s", (d.turns || 0) + (d.turns === 1 ? " turn" : " turns"), "$" + (d.usd || 0).toFixed(3)];
+        if (all) parts.push("cache " + Math.round(100 * sum("read") / all) + "%");
+        const f = el("div", "foot", parts.join(" · "));
+        if (r.can) { const u = el("span", "lnk", "undo"); u.onclick = undo; f.append(" · ", u); }
+        a.append(f);
+        if (r.kept) a.append(el("div", "note", r.kept));
+      }
+      a.style.display = a.childNodes.length ? "" : "none";
+    });
+  }
+
+  // ---- the small state at the right of the input
+  function drawState() {
+    clearTimeout(tState);
+    const draft = cur.edits.length > 0, quiet = Date.now() - lastEvAt, calm = (lastEv === "edit" || lastEv === "turn") && cur.heard >= words(inp.value) && inp.value.trim();
+    if (draft && calm && quiet >= QUIET) { state.textContent = "draft ready"; state.className = "ready"; return; }
+    state.className = ""; state.textContent = cur.heard && inp.value.trim() ? "heard " + cur.heard + (cur.heard === 1 ? " word" : " words") : "";
+    if (draft && calm) tState = setTimeout(drawState, QUIET - quiet + 20);
+  }
+
+  // ---- undo: what the newest finished request changed is put back (files changed again since are kept)
+  function undo() {
+    const r = last; if (!r || r.asked || !sid) return;
+    r.asked = true; const id = sid;
+    queue(async () => { const a = await post("/live/undo", { id }); if (a.error) { r.asked = false; if (/no such session/.test(a.error)) undone({ files: [], kept: [] }); else { r.errs.push(a.error); drawEntry(r); } } });
+  }
+  function undone(ev) {
+    const r = last, files = ev.files || [], kept = ev.kept || []; last = null; if (!r) return;
+    r.can = r.asked = false; for (const e of r.edits) if (!e.k && files.includes(e.path)) e.undone = true;
+    r.kept = kept.length ? "kept: " + kept.join(", ") + " (changed since)" : files.length ? "" : "nothing to undo";
+    if (r.el && r.el.isConnected) drawEntry(r); else stick(() => log.append(el("div", "note", files.length ? "undone: " + files.join(", ") : r.kept)));      // the transcript was cleared
+  }
+  function fail(text) {                                       // an error with no request to show it in: once, in the working area
+    if (text === lastFail) return; lastFail = text; (cur.items = cur.items || []).push({ err: text }); drawLive();
+  }
+
+  // ---- events from the engine
+  function on(ev) {
+    if (ev.t === "undone") return undone(ev);
+    if (ev.t === "dropped") { if (!flying.length) { cur = fresh(inp.value); drawLive(); drawState(); } return; }      // the box was emptied: the draft is gone
+    const r = flying.length && flying[0].sent ? flying[0] : flying.length ? null : cur;    // an entered request owns everything until its `done`
+    if (!r) return;
+    const mine = r === cur; lastEv = ev.t; lastEvAt = Date.now();
+    if (ev.t === "heard") r.heard = ev.n;
+    else if (ev.t === "look") { r.looks.push(ev); if (mine) (r.items = r.items || []).push({ look: ev }); }
+    else if (ev.t === "edit") { if (!mine && (r.skips || []).includes(ev.path)) ev.skip = true; r.edits.push(ev); if (mine) (r.items = r.items || []).push({ edit: ev }); }
+    else if (ev.t === "merged") { if (!mine) r.edits.push({ k: "merged", text: "merged with your edit: " + ev.path }); }
+    else if (ev.t === "conflict") { if (!mine) { (r.skips = r.skips || []).push(ev.path); for (const e of r.edits) if (e.path === ev.path) e.skip = true; r.edits.push({ k: "conflict", text: "not written, you changed it: " + ev.path }); } }
+    else if (ev.t === "check") { if (!mine) r.edits.push({ k: "check", ok: !!ev.ok, text: "check " + (ev.ok ? "passed" : "failed") + " · " + ((+ev.ms || 0) / 1000).toFixed(1) + " s", out: ev.ok ? "" : String(ev.out || "").trim() }); }
+    else if (ev.t === "turn") r.turns.push(ev);
+    else if (ev.t === "applied") r.applied = true;
+    else if (ev.t === "error") { if (mine) { (r.items = r.items || []).push({ err: ev.text }); lastSent = null; } else r.errs.push(ev.text); }
+    else if (ev.t === "done") {
+      if (mine) return;                                       // a `done` with nothing entered: not ours to show
+      r.done = ev; r.applied = true; flying.shift();
+      if (!ev.failed && r.edits.some(e => !e.k && !e.skip) && (ev.files || []).some(f => !(ev.skipped || []).includes(f))) { const old = last; last = r; r.can = true; if (old) { old.can = false; drawEntry(old); } }      // only the newest landing can be undone
+      drawEntry(r); next(); return;
+    }
+    if (mine) { drawLive(); drawState(); } else drawEntry(r);
+  }
+  function next() {                                           // the engine is free again: the next Enter that was waiting, or what is being typed now
+    lastSent = null;
+    if (flying.length) return sendEnter(flying[0]);
+    if (inp.value.trim()) { sendTyped(false); armPause(); }
+  }
+
+  async function poll(mine) {
+    while (mine === epoch) {
+      const r = await post("/live/poll", { id: sid, after, wait: 20 });
+      if (mine !== epoch) return;
+      if (r.error) {
+        if (/no such session/.test(r.error)) return reopen();
+        if (r.error !== "offline") fail(r.error);
+        await new Promise(f => setTimeout(f, 1500)); continue;
+      }
+      lastFail = ""; after = r.next; (r.events || []).forEach(on);
+      if (r.closed) return reopen();
+    }
+  }
+
+  // ---- the session
+  async function open() {
+    const mine = ++epoch, body = { dir }; if (model) body.model = model;
+    // At Enter the model gets one more turn unless it has already checked this exact draft at a pause. With the engine's own default
+    // ("tail") a question that was followed by a pause is never answered. ?confirm=tail asks for that default.
+    body.opts = { confirm: q.get("confirm") === "tail" ? "tail" : "always" };
+    if (check) body.opts.check = check;                       // ?check=<command>: run in the folder after each request lands; a failure goes back to the model
+    const r = await post("/live/open", body);
+    if (mine !== epoch) return false;
+    if (r.error || !r.id) { gate(/hosted agent/.test(r.error || "") ? "no hosted agent on this server (add a key to .env)" : r.error || "could not open"); return false; }
+    sid = r.id; after = 0; lastSent = null;
+    try { localStorage.setItem("skis-live-dir", r.dir); } catch (e) {}
+    document.body.classList.remove("gate");
+    $("hsep").hidden = false; $("hdir").textContent = r.dir.replace(/\/+$/, "").split("/").pop() || r.dir; $("hdir").title = r.dir;
+    $("hcheck").hidden = !check; $("hcheck").textContent = check ? "check: " + check : ""; $("hcheck").title = check;
+    $("hmodel").textContent = String(r.model || "").replace(/^[a-z]+-(?=[a-z])/, "");
+    if (!log.childNodes.length) log.append(el("div", "hint", "it reads and drafts while you type. enter lands it."));
+    inp.focus(); poll(mine); return true;
+  }
+  async function reopen() {                                   // the server restarted: a new session; what was in flight is lost
+    for (const r of flying) { r.errs.push("session lost"); r.done = r.done || { text: "", failed: true, wait_ms: 0, landed_ms: 0, usd: 0, turns: r.turns.length }; drawEntry(r); }
+    if (last) { const r = last; last = null; r.can = r.asked = false; drawEntry(r); }      // the new session cannot undo what the old one landed
+    flying = []; const text = cur.text; cur = fresh(text); drawLive(); drawState();
+    if (await open() && inp.value.trim()) { sendTyped(false); armPause(); }
+  }
+  function gate(msg) {
+    document.body.classList.add("gate"); $("gerr").textContent = msg || "";
+    let last = ""; try { last = localStorage.getItem("skis-live-dir") || ""; } catch (e) {}
+    const d = $("dir"); if (!d.value) d.value = dir || last; d.focus(); d.select();
+  }
+  $("dir").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const v = $("dir").value.trim(); if (!v) return;
+    dir = v; $("gerr").textContent = "";
+    try { const u = new URL(location.href); u.searchParams.set("dir", dir); history.replaceState(null, "", u); } catch (x) {}
+    open();
+  });
+
+  // ---- typing
+  function sendTyped(pause) {
+    if (!sid || flying.length) return;                        // ignored by the engine until the entered request finishes; sent again then
+    const text = inp.value, key = text + (pause ? "\u0001" : "");
+    if (key === lastSent) return; lastSent = key;
+    const id = sid; queue(async () => { const a = await post("/live/typed", { id, text, pause: !!pause }); if (a.error && a.error !== "offline" && !/no such session/.test(a.error)) fail(a.error); });
+  }
+  function armPause() { clearTimeout(tPause); tPause = setTimeout(() => sendTyped(true), PAUSE); }
+  function size() { inp.style.height = "auto"; inp.style.height = inp.scrollHeight + "px"; }
+  inp.addEventListener("input", () => {
+    size(); cur.text = inp.value; drawState();
+    if (!tType) tType = setTimeout(() => { tType = 0; sendTyped(false); }, DEBOUNCE);          // at most one send per 120 ms, also while the keys keep coming
+    armPause();
+  });
+
+  function never() {                                          // Esc: never mind. The engine is told at once; it drops its draft and answers `dropped`
+    inp.value = ""; size(); cur.text = ""; clearTimeout(tType); tType = 0; clearTimeout(tPause);
+    sendTyped(true); drawState();
+  }
+  function sendEnter(r) {
+    r.sent = true; const id = sid;
+    queue(async () => { const a = await post("/live/enter", { id, text: r.text }); if (a.error && !/no such session/.test(a.error)) { r.errs.push(a.error); drawEntry(r); } });
+  }
+  function enter() {
+    const text = inp.value; if (!text.trim() || !sid) return;
+    clearTimeout(tType); tType = 0; clearTimeout(tPause);
+    const r = cur; r.text = text; delete r.items;
+    stick(() => { log.querySelectorAll(".hint").forEach(h => h.remove()); });
+    const u = el("div", "u"); u.append(el("span", "mk you"), el("div", "tx", text.trim())); r.el = el("div", "a");
+    log.append(u, r.el); drawEntry(r); scroll.scrollTop = scroll.scrollHeight;
+    flying.push(r); if (flying.length === 1) sendEnter(r);
+    cur = fresh(""); inp.value = ""; size(); drawLive(); drawState(); lastSent = null;
+  }
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enter(); }
+    else if (e.key === "Escape") { e.preventDefault(); if (inp.value) never(); }
+    else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" && !inp.value) { e.preventDefault(); undo(); }
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault(); log.textContent = ""; flying.forEach(r => { r.el = null; }); inp.focus();      // the session goes on
+    }
+  });
+  document.addEventListener("click", e => { if (!document.body.classList.contains("gate") && !String(getSelection()) && !e.target.closest(".diff, input, textarea")) inp.focus(); });
+  document.addEventListener("keydown", e => {                 // keyboard first: a key pressed anywhere is meant for the input
+    if (document.body.classList.contains("gate") || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea")) return;
+    if (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace") inp.focus();
+  }, true);
+  addEventListener("pagehide", () => { if (sid && navigator.sendBeacon) navigator.sendBeacon("/live/close", JSON.stringify({ id: sid })); });
+
+  if (dir) open(); else gate("");
+})();
+</script>

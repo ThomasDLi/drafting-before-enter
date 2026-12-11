@@ -1,0 +1,197 @@
+{
+ "gpu/cold": {
+  "usd": 0.0505,
+  "turns": 4,
+  "wait": 9.9,
+  "typing": 84,
+  "after": [
+   1.7,
+   1.4,
+   5.0,
+   1.8
+  ],
+  "refused": 0,
+  "looked_before": 0,
+  "looked_after": 2,
+  "edits": 2,
+  "passed": 13,
+  "of": 13,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-gpu-cold-edlknomo/repo"
+ },
+ "gpu/explore": {
+  "usd": 0.0833,
+  "turns": 15,
+  "wait": 10.9,
+  "typing": 84,
+  "after": [
+   5.5,
+   1.8
+  ],
+  "refused": 0,
+  "looked_before": 2,
+  "looked_after": 0,
+  "edits": 2,
+  "passed": 13,
+  "of": 13,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-gpu-explore-d6nik5eq/repo"
+ },
+ "lease/cold": {
+  "usd": 0.0652,
+  "turns": 6,
+  "wait": 18.5,
+  "typing": 77,
+  "after": [
+   1.1,
+   1.8,
+   6.5,
+   2.1,
+   3.4,
+   3.5
+  ],
+  "refused": 0,
+  "looked_before": 0,
+  "looked_after": 5,
+  "edits": 5,
+  "passed": 12,
+  "of": 12,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-lease-cold-asxn5vwm/repo"
+ },
+ "lease/explore": {
+  "usd": 0.1169,
+  "turns": 14,
+  "wait": 13.4,
+  "typing": 77,
+  "after": [
+   9.8,
+   3.6
+  ],
+  "refused": 0,
+  "looked_before": 7,
+  "looked_after": 0,
+  "edits": 5,
+  "passed": 12,
+  "of": 12,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-lease-explore-ku45j9so/repo"
+ },
+ "bins/cold": {
+  "usd": 0.0446,
+  "turns": 6,
+  "wait": 14.5,
+  "typing": 78,
+  "after": [
+   1.1,
+   1.0,
+   1.5,
+   1.7,
+   7.2,
+   2.0
+  ],
+  "refused": 0,
+  "looked_before": 0,
+  "looked_after": 4,
+  "edits": 1,
+  "passed": 14,
+  "of": 14,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-bins-cold-0tl4tqip/repo"
+ },
+ "bins/explore": {
+  "usd": 0.0561,
+  "turns": 14,
+  "wait": 9.8,
+  "typing": 78,
+  "after": [
+   7.1,
+   2.7
+  ],
+  "refused": 0,
+  "looked_before": 3,
+  "looked_after": 0,
+  "edits": 1,
+  "passed": 14,
+  "of": 14,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-bins-explore-wxzhaeoy/repo"
+ },
+ "margin/cold": {
+  "usd": 0.0424,
+  "turns": 4,
+  "wait": 7.6,
+  "typing": 68,
+  "after": [
+   1.1,
+   1.3,
+   3.1,
+   2.1
+  ],
+  "refused": 0,
+  "looked_before": 0,
+  "looked_after": 2,
+  "edits": 2,
+  "passed": 11,
+  "of": 11,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-margin-cold-eijc_7ky/repo"
+ },
+ "margin/explore": {
+  "usd": 0.0546,
+  "turns": 12,
+  "wait": 7.2,
+  "typing": 68,
+  "after": [
+   5.1,
+   2.0
+  ],
+  "refused": 0,
+  "looked_before": 5,
+  "looked_after": 0,
+  "edits": 3,
+  "passed": 11,
+  "of": 11,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-margin-explore-k0ghj1jy/repo"
+ },
+ "textkey/cold": {
+  "usd": 0.092,
+  "turns": 5,
+  "wait": 18.3,
+  "typing": 69,
+  "after": [
+   1.1,
+   1.4,
+   2.6,
+   9.4,
+   3.8
+  ],
+  "refused": 0,
+  "looked_before": 0,
+  "looked_after": 5,
+  "edits": 6,
+  "passed": 13,
+  "of": 13,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-textkey-cold-av0b0xmq/repo"
+ },
+ "textkey/explore": {
+  "usd": 0.0991,
+  "turns": 12,
+  "wait": 13.9,
+  "typing": 69,
+  "after": [
+   9.5,
+   4.4
+  ],
+  "refused": 0,
+  "looked_before": 8,
+  "looked_after": 0,
+  "edits": 7,
+  "passed": 13,
+  "of": 13,
+  "failed": [],
+  "dir": "/var/folders/lt/jc17lcnd59x_sfbvqlzcfqmc0000gn/T/skis-explore-textkey-explore-kx5t7bw_/repo"
+ }
+}

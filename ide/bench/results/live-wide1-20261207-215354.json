@@ -1,0 +1,107 @@
+{
+ "linux/vmstat": {
+  "t": "done",
+  "text": "I added a new `VMA_LIMIT_HIT` event that shows up in `/proc/vmstat` as `vma_limit_hit`, listed right after `oom_kill` in both `include/linux/vm_event_item.h` and `mm/vmstat.c`. It counts each time a map-count check fails with ENOMEM in four places:\n- the mmap path in `mm/mmap.c`\n- the VMA splitting check in `split_vma` (`mm/vma.c`)\n- the split check during munmap (`mm/vma.c`)\n- the brk path (`mm/vma.c`), which you didn't name; I counted it because it makes the same check and you said \"everywhere\"\n\nThe checks themselves are unchanged, nommu and mremap are untouched, and I added an empty `count_vm_event` stub to `tools/testing/vma/include/dup.h` so the VMA test harness still builds. Nothing has been compiled or run.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 7370,
+  "landed_ms": 3737,
+  "usd": 0.1759,
+  "turns": 16,
+  "drafted": 6,
+  "fixed": 1,
+  "files": [
+   "include/linux/vm_event_item.h",
+   "mm/vmstat.c",
+   "mm/mmap.c",
+   "mm/vma.c",
+   "tools/testing/vma/include/dup.h"
+  ],
+  "passed": 9,
+  "of": 9,
+  "failed_checks": [],
+  "looks": [
+   17,
+   2
+  ],
+  "cache": 0.882,
+  "tokens": {
+   "read": 112812,
+   "write": 15004,
+   "fresh": 34,
+   "out": 3911
+  },
+  "turn_ms": [
+   1522,
+   1937,
+   1694,
+   1032,
+   2335,
+   3062,
+   1982,
+   2939,
+   3929,
+   2797,
+   5504,
+   4005,
+   2244,
+   1631,
+   1916,
+   3632
+  ],
+  "diff": "--- include/linux/vm_event_item.h\n+++ include/linux/vm_event_item.h\n@@ -50,4 +50,5 @@\n \t\tDROP_PAGECACHE, DROP_SLAB,\n \t\tOOM_KILL,\n+\t\tVMA_LIMIT_HIT,\n #ifdef CONFIG_NUMA_BALANCING\n \t\tNUMA_PTE_UPDATES,\n--- mm/vmstat.c\n+++ mm/vmstat.c\n@@ -1368,4 +1368,5 @@\n \t[I(DROP_SLAB)]\t\t\t\t= \"drop_slab\",\n \t[I(OOM_KILL)]\t\t\t\t= \"oom_kill\",\n+\t[I(VMA_LIMIT_HIT)]\t\t\t= \"vma_limit_hit\",\n \n #ifdef CONFIG_NUMA_BALANCING\n--- mm/mmap.c\n+++ mm/mmap.c\n@@ -379,6 +379,8 @@\n \n \t/* Too many mappings? */\n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \t/*\n--- mm/vma.c\n+++ mm/vma.c\n@@ -628,6 +628,8 @@\n \t      unsigned long addr, int new_below)\n {\n-\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count())\n+\tif (vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \treturn __split_vma(vmi, vma, addr, new_below);\n@@ -1522,4 +1524,5 @@\n \t\tif (vms->end < vms->vma->vm_end &&\n \t\t    vms->vma->vm_mm->map_count >= get_sysctl_max_map_count()) {\n+\t\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\t\terror = -ENOMEM;\n \t\t\tgoto map_count_exceeded;\n@@ -3241,6 +3244,8 @@\n \t\treturn -ENOMEM;\n \n-\tif (mm->map_count > get_sysctl_max_map_count())\n+\tif (mm->map_count > get_sysctl_max_map_count()) {\n+\t\tcount_vm_event(VMA_LIMIT_HIT);\n \t\treturn -ENOMEM;\n+\t}\n \n \tif (security_vm_enough_memory_mm(mm, len >> PAGE_SHIFT))\n--- tools/testing/vma/include/dup.h\n+++ tools/testing/vma/include/dup.h\n@@ -1605,4 +1605,6 @@\n }\n \n+#define count_vm_event(x) do { } while (0)\n+\n #ifndef pgtable_supports_soft_dirty\n #define pgtable_supports_soft_dirty()\tIS_ENABLED(CONFIG_MEM_SOFT_DIRTY)"
+ },
+ "react/yield": {
+  "t": "done",
+  "text": "I changed the open-source scheduler's default yield interval from 5ms to 8ms (the www and native-fb settings are unchanged) and updated the two tests that expected \"Yield at 5ms\". `shouldYieldToHost` now adds to a count at both places it returns true. `unstable_yieldCount` returns the count and `unstable_resetYieldCount` sets it back to zero. The mock scheduler counts its own yields, the postTask build returns 0 and does nothing, and the native build throws like its other unimplemented functions. I haven't run the tests.",
+  "check_ms": 0,
+  "skipped": [],
+  "wait_ms": 6782,
+  "landed_ms": 4638,
+  "usd": 0.174,
+  "turns": 15,
+  "drafted": 6,
+  "fixed": 3,
+  "files": [
+   "packages/scheduler/src/SchedulerFeatureFlags.js",
+   "packages/scheduler/src/__tests__/Scheduler-test.js",
+   "packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js",
+   "packages/scheduler/src/forks/Scheduler.js",
+   "packages/scheduler/src/forks/SchedulerPostTask.js",
+   "packages/scheduler/src/forks/SchedulerMock.js",
+   "packages/scheduler/src/forks/SchedulerNative.js"
+  ],
+  "passed": 8,
+  "of": 8,
+  "failed_checks": [],
+  "looks": [
+   13,
+   0
+  ],
+  "cache": 0.835,
+  "tokens": {
+   "read": 78068,
+   "write": 15392,
+   "fresh": 32,
+   "out": 4065
+  },
+  "turn_ms": [
+   3274,
+   1826,
+   819,
+   2907,
+   4090,
+   4539,
+   829,
+   1025,
+   1154,
+   5447,
+   1151,
+   3918,
+   4585,
+   5560,
+   2135
+  ],
+  "diff": "--- packages/scheduler/src/SchedulerFeatureFlags.js\n+++ packages/scheduler/src/SchedulerFeatureFlags.js\n@@ -9,5 +9,5 @@\n \n export const enableProfiling = false;\n-export const frameYieldMs = 5;\n+export const frameYieldMs = 8;\n \n export const userBlockingPriorityTimeout = 250;\n--- packages/scheduler/src/__tests__/Scheduler-test.js\n+++ packages/scheduler/src/__tests__/Scheduler-test.js\n@@ -204,5 +204,5 @@\n       gate(flags => flags.enableAlwaysYieldScheduler) ||\n       !SchedulerFeatureFlags.enableRequestPaint\n-        ? gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 5ms'))\n+        ? gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 8ms'))\n         : 'Yield at 0ms',\n       'Post Message',\n--- packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js\n+++ packages/scheduler/src/__tests__/SchedulerSetImmediate-test.js\n@@ -172,5 +172,5 @@\n       'setImmediate Callback',\n       'Task',\n-      gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 5ms')),\n+      gate(flags => (flags.www ? 'Yield at 10ms' : 'Yield at 8ms')),\n       'Set Immediate',\n     ]);\n--- packages/scheduler/src/forks/Scheduler.js\n+++ packages/scheduler/src/forks/Scheduler.js\n@@ -456,8 +456,10 @@\n let frameInterval: number = frameYieldMs;\n let startTime = -1;\n+let yieldCount = 0;\n \n function shouldYieldToHost(): boolean {\n   if (!enableAlwaysYieldScheduler && enableRequestPaint && needsPaint) {\n     // Yield now.\n+    yieldCount++;\n     return true;\n   }\n@@ -469,5 +471,14 @@\n   }\n   // Yield now.\n+  yieldCount++;\n   return true;\n+}\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -600,4 +611,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n };\n \n--- packages/scheduler/src/forks/SchedulerPostTask.js\n+++ packages/scheduler/src/forks/SchedulerPostTask.js\n@@ -236,4 +236,10 @@\n export function unstable_forceFrameRate() {}\n \n+export function unstable_yieldCount(): number {\n+  return 0;\n+}\n+\n+export function unstable_resetYieldCount() {}\n+\n // Currently no profiling build\n export const unstable_Profiling = null;\n--- packages/scheduler/src/forks/SchedulerMock.js\n+++ packages/scheduler/src/forks/SchedulerMock.js\n@@ -473,7 +473,18 @@\n     // We yielded at least as many values as expected. Stop flushing.\n     didStop = true;\n+    yieldCount++;\n     return true;\n   }\n   return false;\n+}\n+\n+let yieldCount = 0;\n+\n+function unstable_yieldCount(): number {\n+  return yieldCount;\n+}\n+\n+function unstable_resetYieldCount(): void {\n+  yieldCount = 0;\n }\n \n@@ -674,4 +685,6 @@\n   getCurrentTime as unstable_now,\n   forceFrameRate as unstable_forceFrameRate,\n+  unstable_yieldCount,\n+  unstable_resetYieldCount,\n   unstable_flushAllWithoutAsserting,\n   unstable_flushNumberOfYields,\n--- packages/scheduler/src/forks/SchedulerNative.js\n+++ packages/scheduler/src/forks/SchedulerNative.js\n@@ -100,4 +100,6 @@\n export const unstable_wrapCallback: any = throwNotImplemented;\n export const unstable_forceFrameRate: any = throwNotImplemented;\n+export const unstable_yieldCount: any = throwNotImplemented;\n+export const unstable_resetYieldCount: any = throwNotImplemented;\n export const unstable_Profiling: any = null;\n "
+ }
+}

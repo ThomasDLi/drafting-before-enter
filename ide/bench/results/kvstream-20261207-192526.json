@@ -1,0 +1,153 @@
+{
+ "expenses/cold": {
+  "text": "```python\nimport datetime\n\ndef summarize(rows):\n    summary = {\n        'total': 0.00,\n        'by_category': {},\n        'by_month': {}\n    }\n    \n    for row in rows:\n        if 'amount' not in row or not isinstance(row['amount'], (int, float)):\n            continue\n        \n        date = datetime.datetime.strptime(row['date'], '%Y-%m-%d')\n        month = date.strftime('%Y-%m')\n        \n        summary['total'] += row['amount']\n        \n        if row['category'] not in summary['by_category']:\n            summary['by_category'][row['category']] = 0.00\n        summary['by_category'][row['category']] += row['amount']\n        \n        if month not in summary['by_month']:\n            summary['by_month'][month] = 0.00\n        summary['by_month'][month] += row['amount']\n    \n    summary['total'] = round(summary['total'], 2)\n    summary['by_category'] = {k: round(v, 2) for k, v in summary['by_category'].items()}\n    summary['by_month'] = {k: round(v, 2) for k, v in summary['by_month'].items()}\n    \n    return summary\n\ndef over_budget(summary, budgets):\n    over_budget_categories = []\n    \n    for category, budget in budgets.items():\n        if category in summary['by_category']:\n            spent = summary['by_category'][category]\n            if spent > budget:\n                over_budget_categories.append((category, spent - budget))\n    \n    over_budget_categories.sort(key=lambda x: x[1], reverse=True)\n    \n    return [category for category, _ in over_budget_categories]\n```<|im_end|>\n",
+  "first": 1.6544430255889893,
+  "total": 16.462553024291992,
+  "passed": 10,
+  "of_checks": 10
+ },
+ "expenses/stream": {
+  "text": "```python\nimport datetime\n\ndef summarize(rows):\n    summary = {\n        'total': 0.00,\n        'by_category': {},\n        'by_month': {}\n    }\n    \n    for row in rows:\n        if 'amount' not in row or not isinstance(row['amount'], (int, float)):\n            continue\n        \n        date = datetime.datetime.strptime(row['date'], '%Y-%m-%d')\n        month = date.strftime('%Y-%m')\n        \n        summary['total'] += row['amount']\n        \n        if row['category'] not in summary['by_category']:\n            summary['by_category'][row['category']] = 0.00\n        summary['by_category'][row['category']] += row['amount']\n        \n        if month not in summary['by_month']:\n            summary['by_month'][month] = 0.00\n        summary['by_month'][month] += row['amount']\n    \n    summary['total'] = round(summary['total'], 2)\n    summary['by_category'] = {k: round(v, 2) for k, v in summary['by_category'].items()}\n    summary['by_month'] = {k: round(v, 2) for k, v in summary['by_month'].items()}\n    \n    return summary\n\ndef over_budget(summary, budgets):\n    over_budget_categories = []\n    \n    for category, budget in budgets.items():\n        if category in summary['by_category']:\n            spent = summary['by_category'][category]\n            if spent > budget:\n                over_budget_categories.append((category, spent - budget))\n    \n    over_budget_categories.sort(key=lambda x: x[1], reverse=True)\n    \n    return [category for category, _ in over_budget_categories]\n```<|im_end|>\n",
+  "first": 0.4320080280303955,
+  "total": 14.671030044555664,
+  "left_at_enter": 18,
+  "of": 238,
+  "worst_step": 0.3730292320251465,
+  "while_typing": 4.765217542648315,
+  "passed": 10,
+  "of_checks": 10
+ },
+ "expenses/think": {
+  "text": "```python\nimport pandas as pd\n\ndef format_and_round(summary, date):\n    # Convert the date to the specified format\n    summary['date'] = pd.to_datetime(summary['date']).dt.strftime('%Y-%m')\n    \n    # Round all values to two decimal places\n    summary = summary.round(2)\n    \n    # Drop rows where the amount is missing or not a number\n    summary = summary.dropna(subset=['amount'])\n    summary['amount'] = pd.to_numeric(summary['amount'], errors='coerce')\n    summary = summary.dropna(subset=['amount'])\n    \n    return summary\n\ndef over_budget(summary, budgets):\n    # Calculate the difference between actual and budgeted amounts\n    summary['over_budget'] = summary['amount'] - summary['budget']\n    \n    # Filter out categories with no budget\n    summary = summary[summary['budget'].notna()]\n    \n    # Sort categories by how much they went over\n    over_budget_categories = summary[summary['over_budget'] > 0].sort_values(by='over_budget', ascending=False)\n    \n    return over_budget_categories['category'].tolist()\n```<|im_end|>\n",
+  "first": 0.646806001663208,
+  "total": 9.905678033828735,
+  "notes": [
+   "Understood. Let's break down the requirements:\n\n1. **Function to Format Dates and Round Values**:\n   - Takes a date in the format 'YYYY-MM' and rounds all values to two decimal places.\n   - Skips rows where the amount is missing or not a number.\n\n2. **Function to Check Over Budget**:\n   - Takes a summary and a dictionary of budgets per category.\n   - Returns a list of categories that went over budget, sorted by how much they went over (biggest first).\n   - A category with"
+  ],
+  "late": 0.0,
+  "passed": 0,
+  "of_checks": 1
+ },
+ "mdlite/cold": {
+  "text": "```python\nimport re\n\ndef to_html(text):\n    # Escape angle brackets and ampersands\n    text = re.sub(r'&', '&amp;', text)\n    text = re.sub(r'<', '&lt;', text)\n    text = re.sub(r'>', '&gt;', text)\n\n    # Convert headings\n    text = re.sub(r'^(#+)\\s*(.*)$', lambda m: f\"<h{len(m.group(1))}>{m.group(2)}</h{len(m.group(1))}>\", text, flags=re.MULTILINE)\n\n    # Convert bold\n    text = re.sub(r'\\*\\*(.*?)\\*\\*', r'<strong>\\1</strong>', text)\n\n    # Convert italic\n    text = re.sub(r'\\*(.*?)\\*', r'<em>\\1</em>', text)\n\n    # Convert links\n    text = re.sub(r'\\[(.*?)\\]\\((.*?)\\)', r'<a href=\"\\2\">\\1</a>', text)\n\n    # Convert inline code\n    text = re.sub(r'`([^`]+)`', r'<code>\\1</code>', text)\n\n    # Convert lists\n    text = re.sub(r'^- (.*)$', r'<li>\\1</li>', text, flags=re.MULTILINE)\n    text = re.sub(r'^\\s*$', '', text, flags=re.MULTILINE)  # Remove empty lines\n    text = re.sub(r'^(.*)$', r'<ul>\\1</ul>', text, flags=re.MULTILINE)\n\n    # Convert paragraphs\n    text = re.sub(r'\\n\\n', '\\n', text)  # Remove extra newlines\n    text = re.sub(r'^(.*)$', r'<p>\\1</p>', text, flags=re.MULTILINE)\n\n    return text.strip()\n```<|im_end|>\n",
+  "first": 2.733617067337036,
+  "total": 17.410207986831665,
+  "passed": 1,
+  "of_checks": 12
+ },
+ "mdlite/stream": {
+  "text": "```python\nimport re\n\ndef to_html(text):\n    # Escape angle brackets and ampersands\n    text = re.sub(r'&', '&amp;', text)\n    text = re.sub(r'<', '&lt;', text)\n    text = re.sub(r'>', '&gt;', text)\n\n    # Convert headings\n    text = re.sub(r'^(#+)\\s*(.*)$', lambda m: f\"<h{len(m.group(1))}>{m.group(2)}</h{len(m.group(1))}>\", text, flags=re.MULTILINE)\n\n    # Convert bold\n    text = re.sub(r'\\*\\*(.*?)\\*\\*', r'<strong>\\1</strong>', text)\n\n    # Convert italic\n    text = re.sub(r'\\*(.*?)\\*', r'<em>\\1</em>', text)\n\n    # Convert links\n    text = re.sub(r'\\[(.*?)\\]\\((.*?)\\)', r'<a href=\"\\2\">\\1</a>', text)\n\n    # Convert inline code\n    text = re.sub(r'`([^`]+)`', r'<code>\\1</code>', text)\n\n    # Convert lists\n    text = re.sub(r'^- (.*)$', r'<li>\\1</li>', text, flags=re.MULTILINE)\n    text = re.sub(r'^\\s*$', '', text, flags=re.MULTILINE)  # Remove empty lines\n    text = re.sub(r'^(.*)$', r'<ul>\\1</ul>', text, flags=re.MULTILINE)\n\n    # Convert paragraphs\n    text = re.sub(r'\\n\\n', '\\n', text)  # Remove extra newlines\n    text = re.sub(r'^(.*)$', r'<p>\\1</p>', text, flags=re.MULTILINE)\n\n    return text.strip()\n```<|im_end|>\n",
+  "first": 0.41376614570617676,
+  "total": 14.857611894607544,
+  "left_at_enter": 18,
+  "of": 221,
+  "worst_step": 0.07762670516967773,
+  "while_typing": 4.4064624309539795,
+  "passed": 1,
+  "of_checks": 12
+ },
+ "mdlite/think": {
+  "text": "```python\nimport re\n\ndef process_text(lines):\n    result = []\n    in_list = False\n    list_items = []\n\n    for line in lines:\n        if line.strip().startswith('-'):\n            if in_list:\n                list_items.append('</li>')\n            in_list = True\n            list_items.append(f'<li>{escape_html(line[1:].strip())}</li>')\n        else:\n            if in_list:\n                list_items.append('</li>')\n                result.append('<ul>' + ''.join(list_items) + '</ul>')\n                list_items = []\n                in_list = False\n            result.append(f'<p>{escape_html(line.strip())}</p>')\n\n    if in_list:\n        list_items.append('</li>')\n        result.append('<ul>' + ''.join(list_items) + '</ul>')\n\n    return '\\n'.join(result)\n\ndef escape_html(text):\n    return re.sub(r'&', '&amp;', re.sub(r'<', '&lt;', re.sub(r'>', '&gt;', text)))\n\n# Example usage:\nlines = [\n    \"- Item 1\",\n    \"- Item 2\",\n    \"This is a paragraph.\",\n    \"- Item 3\",\n    \"Another paragraph.\"\n]\n\noutput = process_text(lines)\nprint(output)\n```\n\nThis code defines a function `process_text` that takes a list of strings and processes them according to the specified rules. It also includes a helper function `escape_html` to escape angle brackets and ampersands. The example usage demonstrates how to use the `process_text` function with a sample list of lines.<|im_end|>\n",
+  "first": 0.6054420471191406,
+  "total": 13.198399066925049,
+  "notes": [
+   "Understood. I will create a function that processes a list of strings, converting lines starting with a dash into an unordered list (`<ul>`) with list items (`<li>`), and all other lines into paragraphs separated by blank lines. The function will escape angle brackets and ampersands to prevent HTML injection. Code inside blocks will not be formatted as bold or italic. The function will join the blocks with a single newline at the end. I am done.<|im_end|>\n"
+  ],
+  "late": 0.0,
+  "passed": 0,
+  "of_checks": 1
+ },
+ "shortener/cold": {
+  "text": "```python\nimport string\nimport random\n\nclass Shortener:\n    def __init__(self):\n        self.url_map = {}\n        self.click_count = {}\n        self.code_length = 6\n        self.allowed_chars = string.ascii_letters + string.digits\n\n    def _generate_code(self):\n        while True:\n            code = ''.join(random.choices(self.allowed_chars, k=self.code_length))\n            if code not in self.url_map:\n                return code\n\n    def shorten(self, long_url):\n        if not long_url.startswith('http://') and not long_url.startswith('https://'):\n            raise ValueError(\"URL must start with http or https\")\n        \n        if long_url in self.url_map:\n            return self.url_map[long_url]\n        \n        code = self._generate_code()\n        self.url_map[long_url] = code\n        self.click_count[code] = 0\n        return code\n\n    def resolve(self, code):\n        return self.url_map.get(code, None)\n\n    def top(self, n):\n        return sorted(self.click_count.items(), key=lambda x: x[1], reverse=True)[:n]\n\n    def clicks(self, code):\n        return self.click_count.get(code, 0)\n\n    def _increment_clicks(self, code):\n        if code in self.click_count:\n            self.click_count[code] += 1\n```<|im_end|>\n",
+  "first": 1.5023858547210693,
+  "total": 12.45389699935913,
+  "passed": 8,
+  "of_checks": 11
+ },
+ "shortener/stream": {
+  "text": "```python\nimport string\nimport random\n\nclass Shortener:\n    def __init__(self):\n        self.url_map = {}\n        self.click_count = {}\n        self.code_length = 6\n        self.allowed_chars = string.ascii_letters + string.digits\n\n    def _generate_code(self):\n        while True:\n            code = ''.join(random.choices(self.allowed_chars, k=self.code_length))\n            if code not in self.url_map:\n                return code\n\n    def shorten(self, long_url):\n        if not long_url.startswith('http://') and not long_url.startswith('https://'):\n            raise ValueError(\"URL must start with http or https\")\n        \n        if long_url in self.url_map:\n            return self.url_map[long_url]\n        \n        code = self._generate_code()\n        self.url_map[long_url] = code\n        self.click_count[code] = 0\n        return code\n\n    def resolve(self, code):\n        return self.url_map.get(code, None)\n\n    def top(self, n):\n        return sorted(self.click_count.items(), key=lambda x: x[1], reverse=True)[:n]\n\n    def clicks(self, code):\n        return self.click_count.get(code, 0)\n\n    def _increment_clicks(self, code):\n        if code in self.click_count:\n            self.click_count[code] += 1\n```<|im_end|>\n",
+  "first": 0.38870906829833984,
+  "total": 11.163235187530518,
+  "left_at_enter": 18,
+  "of": 239,
+  "worst_step": 0.10796785354614258,
+  "while_typing": 5.028976917266846,
+  "passed": 8,
+  "of_checks": 11
+ },
+ "shortener/think": {
+  "text": "Sure, here is the complete `shortener.py` file with all the requested features:\n\n```python\nimport string\nimport random\nfrom collections import defaultdict\n\nclass Shortener:\n    def __init__(self):\n        self.url_map = {}\n        self.click_count = defaultdict(int)\n        self.code_length = 6\n        self.chars = string.ascii_letters + string.digits\n\n    def generate_code(self):\n        while True:\n            code = ''.join(random.choices(self.chars, k=self.code_length))\n            if code not in self.url_map:\n                return code\n\n    def shorten(self, long_url):\n        if not long_url.startswith('http') and not long_url.startswith('https'):\n            raise ValueError(\"URL must start with http or https\")\n        if long_url in self.url_map:\n            return self.url_map[long_url]\n        short_code = self.generate_code()\n        self.url_map[long_url] = short_code\n        return short_code\n\n    def resolve(self, short_code):\n        return self.url_map.get(short_code, None)\n\n    def clicks(self, short_code):\n        return self.click_count.get(short_code, 0)\n\n    def top(self, n):\n        return sorted(self.click_count.items(), key=lambda x: x[1], reverse=True)[:n]\n```\n\nThis file includes the `Shortener` class with methods to shorten URLs, resolve short codes to URLs, count clicks, and get the top `n` most clicked URLs. The `shorten` method raises a `ValueError` if the URL does not start with `http` or `https`.<|im_end|>\n",
+  "first": 0.4571080207824707,
+  "total": 13.304653882980347,
+  "notes": [
+   "Sure, let's start with the basic structure of the `Shortener` class. We'll use a dictionary to map short codes to long URLs and ensure that the same long URL always maps to the same short code.\n\n```python\nimport string\nimport random\n\nclass Shortener:\n    def __init__(self):\n        self.url_map = {}\n        self.code_length = 6\n        self.chars = string.ascii_letters + string.digits\n\n    def generate_code(self):\n        while True:\n            code = ''.join(random.choices(self.chars,",
+   "Let's update the `Shortener` class to include the requested features. We'll add a method to count clicks, a method to get the top `n` most clicked URLs, and ensure that the `shorten` method raises a `ValueError` if the URL does not start with `http` or `https`.\n\n```python\nimport string\nimport random\nfrom collections import defaultdict\n\nclass Shortener:\n    def __init__(self):\n        self.url_map = {}\n        self.click_count = defaultdict(int)\n        self.code_length ="
+  ],
+  "late": 0.0,
+  "passed": 7,
+  "of_checks": 11
+ },
+ "streaks/cold": {
+  "text": "```python\nfrom datetime import datetime\n\nclass Habits:\n    def __init__(self):\n        self.habits = {}\n\n    def add(self, habit_name):\n        if habit_name not in self.habits:\n            self.habits[habit_name] = set()\n\n    def tick(self, habit_name, date_str):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist\")\n        date = datetime.strptime(date_str, '%Y-%m-%d')\n        if date not in self.habits[habit_name]:\n            self.habits[habit_name].add(date)\n\n    def streak(self, habit_name, today_str):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist\")\n        today = datetime.strptime(today_str, '%Y-%m-%d')\n        streak = 0\n        for date in sorted(self.habits[habit_name], reverse=True):\n            if date == today:\n                streak += 1\n            elif date < today:\n                break\n        return streak\n\n    def longest(self, habit_name):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist\")\n        longest_streak = 0\n        current_streak = 0\n        for date in sorted(self.habits[habit_name], reverse=True):\n            if current_streak == 0:\n                current_streak += 1\n            elif date == self.habits[habit_name][current_streak - 1] - timedelta(days=1):\n                current_streak += 1\n            else:\n                longest_streak = max(longest_streak, current_streak)\n                current_streak = 1\n        longest_streak = max(longest_streak, current_streak)\n        return longest_streak\n\n    def names(self):\n        return sorted(self.habits.keys())\n```<|im_end|>\n",
+  "first": 1.5043437480926514,
+  "total": 17.51637291908264,
+  "passed": 6,
+  "of_checks": 11
+ },
+ "streaks/stream": {
+  "text": "```python\nfrom datetime import datetime\n\nclass Habits:\n    def __init__(self):\n        self.habits = {}\n\n    def add(self, habit_name):\n        if habit_name not in self.habits:\n            self.habits[habit_name] = set()\n\n    def tick(self, habit_name, date_str):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist\")\n        date = datetime.strptime(date_str, '%Y-%m-%d')\n        if date not in self.habits[habit_name]:\n            self.habits[habit_name].add(date)\n\n    def streak(self, habit_name, today_str):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist\")\n        today = datetime.strptime(today_str, '%Y-%m-%d')\n        streak = 0\n        for date in sorted(self.habits[habit_name], reverse=True):\n            if date == today:\n                streak += 1\n            elif date < today:\n                break\n        return streak\n\n    def longest(self, habit_name):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist\")\n        longest_streak = 0\n        current_streak = 0\n        for date in sorted(self.habits[habit_name], reverse=True):\n            if current_streak == 0:\n                current_streak += 1\n            elif date == self.habits[habit_name][current_streak - 1] - timedelta(days=1):\n                current_streak += 1\n            else:\n                longest_streak = max(longest_streak, current_streak)\n                current_streak = 1\n        longest_streak = max(longest_streak, current_streak)\n        return longest_streak\n\n    def names(self):\n        return sorted(self.habits.keys())\n```<|im_end|>\n",
+  "first": 0.4472219944000244,
+  "total": 16.47575306892395,
+  "left_at_enter": 18,
+  "of": 253,
+  "worst_step": 0.1093449592590332,
+  "while_typing": 5.2514262199401855,
+  "passed": 6,
+  "of_checks": 11
+ },
+ "streaks/think": {
+  "text": "```python\nfrom datetime import datetime\n\nclass Habits:\n    def __init__(self):\n        self.habits = {}\n\n    def add(self, habit_name: str):\n        if habit_name not in self.habits:\n            self.habits[habit_name] = []\n\n    def tick(self, habit_name: str, date_str: str):\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist.\")\n        date = datetime.strptime(date_str, '%Y-%m-%d')\n        if date not in self.habits[habit_name]:\n            self.habits[habit_name].append(date)\n\n    def streak(self, habit_name: str) -> int:\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist.\")\n        today = datetime.today()\n        streak = 0\n        for date in sorted(self.habits[habit_name], reverse=True):\n            if date == today:\n                streak += 1\n            elif date == today - timedelta(days=1):\n                break\n        return streak\n\n    def longest(self, habit_name: str) -> int:\n        if habit_name not in self.habits:\n            raise KeyError(f\"Habit '{habit_name}' does not exist.\")\n        longest_streak = 0\n        current_streak = 0\n        sorted_dates = sorted(self.habits[habit_name], reverse=True)\n        for i in range(len(sorted_dates)):\n            if i == 0 or sorted_dates[i] == sorted_dates[i-1] - timedelta(days=1):\n                current_streak += 1\n            else:\n                longest_streak = max(longest_streak, current_streak)\n                current_streak = 1\n        longest_streak = max(longest_streak, current_streak)\n        return longest_streak\n\n    def names(self) -> list:\n        return sorted(self.habits.keys())\n```<|im_end|>\n",
+  "first": 0.46865081787109375,
+  "total": 16.58406400680542,
+  "notes": [
+   "File: streaks.py  \nClass: Habits  \nMethods: add, tick, streak  \n- add(habit_name: str)  \n- tick(habit_name: str, date_str: str)  \n- streak(habit_name: str)  \n\nNotes:  \n- Habit names are unique.  \n- Ticking the same day twice does not count.  \n- Date strings are in the format 'YYYY-MM-DD'.<|im_end|>\n",
+   "File: streaks.py  \nClass: Habits  \nMethods: add, tick, streak, longest  \n\nNotes:  \n- Habit names are unique.  \n- Ticking the same day twice does not count.  \n- Date strings are in the format 'YYYY-MM-DD'.  \n- `streak(habit_name: str)` returns days in a row from today, counting back.  \n- If today's date is not ticked, it counts the run that ended yesterday.  \n- If the habit does not exist, `streak` returns"
+  ],
+  "late": 0.0,
+  "passed": 3,
+  "of_checks": 11
+ },
+ "ledger/cold": {
+  "text": "```python\nclass Ledger:\n    def __init__(self):\n        self.transactions = []\n\n    def post(self, date, account, amount):\n        if not isinstance(amount, int):\n            raise ValueError(\"Amount must be an integer\")\n        if amount == 0:\n            raise ValueError(\"Amount cannot be zero\")\n        self.transactions.append((date, account, amount))\n\n    def balance(self, account, date=None):\n        balance = 0\n        for transaction in self.transactions:\n            if transaction[1] == account:\n                if date is None or transaction[0] <= date:\n                    balance += transaction[2]\n        return balance\n\n    def transfer(self, from_account, to_account, amount, date):\n        if amount <= 0:\n            raise ValueError(\"Transfer amount must be positive\")\n        from_balance = self.balance(from_account, date)\n        if from_balance < amount:\n            raise ValueError(\"Insufficient funds\")\n        self.post(date, from_account, -amount)\n        self.post(date, to_account, amount)\n\n    def statement(self, account):\n        transactions = [t for t in self.transactions if t[1] == account]\n        transactions.sort()\n        running_balance = 0\n        return [(t[0], t[2], running_balance := running_balance + t[2]) for t in transactions]\n\n    def accounts(self):\n        return sorted(set(t[1] for t in self.transactions))\n```<|im_end|>\n",
+  "first": 2.6122419834136963,
+  "total": 14.03737187385559,
+  "passed": 11,
+  "of_checks": 12
+ },
+ "ledger/stream": {
+  "text": "```python\nclass Ledger:\n    def __init__(self):\n        self.transactions = []\n\n    def post(self, date, account, amount):\n        if not isinstance(amount, int):\n            raise ValueError(\"Amount must be an integer\")\n        if amount == 0:\n            raise ValueError(\"Amount cannot be zero\")\n        self.transactions.append((date, account, amount))\n\n    def balance(self, account, date=None):\n        balance = 0\n        for transaction in self.transactions:\n            if transaction[1] == account:\n                if date is None or transaction[0] <= date:\n                    balance += transaction[2]\n        return balance\n\n    def transfer(self, from_account, to_account, amount, date):\n        if amount <= 0:\n            raise ValueError(\"Transfer amount must be positive\")\n        from_balance = self.balance(from_account, date)\n        if from_balance < amount:\n            raise ValueError(\"Insufficient funds\")\n        self.post(date, from_account, -amount)\n        self.post(date, to_account, amount)\n\n    def statement(self, account):\n        transactions = [t for t in self.transactions if t[1] == account]\n        transactions.sort()\n        running_balance = 0\n        return [(t[0], t[2], running_balance := running_balance + t[2]) for t in transactions]\n\n    def accounts(self):\n        return sorted(set(t[1] for t in self.transactions))\n```<|im_end|>\n",
+  "first": 0.7488551139831543,
+  "total": 12.071619987487793,
+  "left_at_enter": 18,
+  "of": 436,
+  "worst_step": 0.1105508804321289,
+  "while_typing": 11.080896377563477,
+  "passed": 11,
+  "of_checks": 12
+ },
+ "ledger/think": {
+  "text": "Understood. The `Ledger` class should include methods to add transactions, transfer funds, and generate statements. The class should handle monetary amounts as integers in cents, raise appropriate errors for invalid transactions, and maintain transactions in the order they were posted. Let's write the complete file.<|im_end|>\n",
+  "first": 0.5433881282806396,
+  "total": 2.9910409450531006,
+  "notes": [
+   "Understood. You want a `Ledger` class in a `ledger.py` file that handles monetary amounts as integers in cents to avoid floating-point precision issues. The class should manage transactions and provide methods to add, subtract, and retrieve the balance. Let's start with the basic structure and methods.<|im_end|>\n",
+   "Got it. The `Ledger` class should include methods to add transactions with a date, account name, and amount in cents. The `balance` method should return the sum of all transactions for a given account, with an unknown account returning zero. Let's proceed with this structure.<|im_end|>\n",
+   "Understood. The `balance` method should indeed take an optional date argument to allow querying the balance as of a specific date. The `transfer` method will involve two postings, one for the source account and one for the destination account. Let's outline the methods and their parameters.<|im_end|>\n",
+   "Got it. The `transfer` method should ensure that both postings are recorded atomically. If the transfer would result in the source account going below zero, it should raise a `ValueError` and not record any changes. Additionally, transfers of zero or negative amounts should also raise a `ValueError`. Let's finalize the method signatures and rules.<|im_end|>\n<|im_start|>\n<|im_start|><|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>\n<|im_start|>",
+   "Understood. The `post` method should raise a `ValueError` if the amount is not an integer. The `statement` method should return a list of tuples containing the date, amount, and running balance for a given account, ordered by date. If there are transactions on the same day, they should maintain the order in which they were posted. Let's finalize the method signatures and rules.<|im_end|>\n"
+  ],
+  "late": 0.0,
+  "passed": 0,
+  "of_checks": 1
+ }
+}
