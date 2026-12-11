@@ -51,8 +51,8 @@ body.idle .cue { opacity: 1; transform: none; pointer-events: auto; transition: 
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
 
 /* notice: pastel yellow, closable */
-.banner { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin: -3.5rem calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0.55rem max(16px, env(safe-area-inset-right, 0px)) 0.55rem max(16px, env(safe-area-inset-left, 0px)); background: var(--note-bg); color: var(--note-fg); font-family: var(--sans); font-size: 0.78rem; line-height: 1.4; animation: fade .5s var(--ease) both; }
-.banner p { margin: 0; text-align: center; }
+.banner { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 0.7rem; box-sizing: border-box; width: max-content; max-width: min(47rem, calc(100vw - 32px)); padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: 12px; background: var(--note-bg); color: var(--note-fg); box-shadow: 0 8px 28px rgba(40, 34, 0, 0.16), 0 1px 3px rgba(40, 34, 0, 0.12); font-family: var(--sans); font-size: 0.78rem; line-height: 1.45; animation: drop .6s .3s var(--ease) both; }
+.banner p { margin: 0; }
 .banner button { flex: none; font: inherit; font-size: 1.15rem; line-height: 1; color: inherit; background: none; border: 0; padding: 0.1rem 0.4rem; border-radius: 4px; cursor: pointer; opacity: 0.65; transition: opacity .2s var(--ease), background-color .2s var(--ease); }
 .banner button:hover { opacity: 1; background: var(--note-hover); }
 .banner button:focus-visible { outline: 2px solid var(--note-fg); outline-offset: 1px; opacity: 1; }
@@ -154,6 +154,7 @@ td b { font-weight: 600; }
 .end a { color: var(--muted); text-decoration: none; }
 .end a:hover { color: var(--fg); }
 
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -165,7 +166,6 @@ td b { font-weight: 600; }
 }
 @media (max-width: 900px) {
   body { font-size: 17px; padding-block: 2.5rem 4rem; }
-  .banner { margin-top: -2.5rem; }
   .hero { min-height: calc(100vh - 2.5rem); min-height: calc(100svh - 2.5rem - env(safe-area-inset-top, 0px)); }
   .layout { grid-template-columns: minmax(0, 660px); }
   nav.toc { display: none; }
@@ -180,7 +180,7 @@ td b { font-weight: 600; }
 
 <div class="hero">
 <div class="banner" id="banner" role="note">
-  <p>Heads up: this is a preliminary write-up, drafted with AI assistance. I'm putting out a full version next week with more data points.</p>
+  <p>This article is a preliminary write-up of my results, drafted with AI assistance. I am planning to release a full version next week with more data and testing.</p>
   <button type="button" id="banner-x" aria-label="Close this notice">×</button>
 </div>
 <div class="hero-main">
